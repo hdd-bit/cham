@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>치킨 타이쿤 - 나만의 치킨 제국</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #fffbeb; /* 따뜻한 배경색 */
+            color: #451a03;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        
+        /* 스크롤바 숨기기 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #fbbf24; border-radius: 4px; }
+
+        /* 클릭하는 메인 치킨 애니메이션 */
+        .chicken-btn {
+            transition: transform 0.05s;
+            cursor: pointer;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+        }
+        .chicken-btn:active {
+            transform: scale(0.9);
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2));
+        }
+
+        /* 클릭 시 떠오르는 텍스트 애니메이션 */
+        .floating-text {
+            position: absolute;
+            color: #ea580c;
+            font-size: 1.5rem;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 1px 1px 0px white, -1px -1px 0px white, 1px -1px 0px white, -1px 1px 0px white;
+            z-index: 50;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.2); }
+        }
+
+        /* 패널 스타일링 */
+        .panel {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 2px solid #fde68a;
+        }
+
+        .upgrade-item {
+            transition: all 0.2s;
+        }
+        .upgrade-item:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .upgrade-item:disabled {
+            opacity: 0.6;
+            filter: grayscale(80%);
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col md:flex-row">
+
+    <!-- 왼쪽: 게임 플레이 영역 -->
+    <div class="md:w-1/2 w-full h-1/2 md:h-full flex flex-col items-center justify-center relative p-4 bg-orange-50 relative">
+        
+        <!-- 상태창 -->
+        <div class="absolute top-4 left-4 right-4 bg-white/90 p-4 rounded-2xl shadow-lg border-2 border-orange-200 text-center z-10 backdrop-blur-sm">
+            <h1 class="text-3xl text-orange-600 mb-2">🍗 대박 치킨집 🍗</h1>
+            <div class="text-4xl font-bold text-yellow-500 mb-1 flex justify-center items-center gap-2">
+                <span>💰</span>
+                <span id="money-display">0</span> <span class="text-2xl text-gray-600">원</span>
+            </div>
+            <div class="flex justify-center gap-6 text-lg text-gray-600 mt-2">
+                <div>클릭 수익: <span id="click-power-display" class="text-orange-500 font-bold">100</span>원</div>
+                <div>초당 수익: <span id="passive-income-display" class="text-green-500 font-bold">0</span>원</div>
+            </div>
+        </div>
+
+        <!-- 메인 치킨 버튼 -->
+        <div class="relative mt-24">
+            <div id="main-chicken" class="chicken-btn text-9xl md:text-[12rem] bg-orange-400/20 rounded-full p-8 md:p-12 border-4 border-dashed border-orange-300">
+                🍗
+            </div>
+            <p class="text-center text-gray-500 mt-4 animate-pulse">치킨을 터치해서 팔아보세요!</p>
+        </div>
+        
+    </div>
+
+    <!-- 오른쪽: 업그레이드 & 상점 영역 -->
+    <div class="md:w-1/2 w-full h-1/2 md:h-full bg-yellow-50 p-4 overflow-y-auto border-l-4 border-yellow-200 shadow-inner flex flex-col gap-6">
+        
+        <!-- 탭 네비게이션 -->
+        <div class="flex gap-2">
+            <button id="tab-recipe" class="flex-1 py-3 bg-orange-500 text-white rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95">📜 레시피</button>
+            <button id="tab-staff" class="flex-1 py-3 bg-white text-orange-500 border-2 border-orange-500 rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95">👨‍🍳 직원&시설</button>
+            <button id="tab-ranking" class="flex-1 py-3 bg-white text-orange-500 border-2 border-orange-500 rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95">🏆 랭킹</button>
+        </div>
+
+        <!-- 레시피 리스트 (클릭 파워 증가) -->
+        <div id="recipe-list" class="flex flex-col gap-3 pb-8 mt-2">
+            <!-- 자바스크립트로 생성됨 -->
+        </div>
+
+        <!-- 직원 리스트 (초당 자동 수익) -->
+        <div id="staff-list" class="flex flex-col gap-3 pb-8 mt-2 hidden">
+            <!-- 자바스크립트로 생성됨 -->
+        </div>
+
+        <!-- 랭킹 리스트 (실시간) -->
+        <div id="ranking-list" class="flex flex-col gap-3 pb-8 mt-2 hidden">
+            <!-- 자바스크립트로 생성됨 -->
+        </div>
+
+    </div>
+
+    <!-- 닉네임 입력 모달 -->
+    <div id="nickname-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] backdrop-blur-sm hidden">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center">
+            <div class="text-6xl mb-4">🍗</div>
+            <h2 class="text-3xl font-bold mb-2 text-orange-600">치킨 제국 입장</h2>
+            <p class="text-gray-600 mb-6 text-sm">닉네임을 입력하면 기록이 저장되고,<br>언제든 이어서 플레이할 수 있습니다.</p>
+            <input type="text" id="nickname-input" placeholder="사장님 닉네임 (예: 양념치킨왕)" class="w-full text-center text-xl p-3 border-4 border-orange-200 rounded-xl mb-4 focus:outline-none focus:border-orange-500" onkeydown="if(event.key==='Enter') window.loginWithNickname()">
+            <button onclick="window.loginWithNickname()" class="bg-orange-500 text-white px-6 py-4 rounded-xl font-bold hover:bg-orange-600 w-full text-xl shadow-lg transition active:scale-95">영업 시작하기</button>
+        </div>
+    </div>
+
+    <!-- 메시지 알림용 모달 (alert 대체) -->
+    <div id="msg-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-2xl shadow-xl max-w-sm w-full text-center transform transition-all scale-95 opacity-0" id="msg-box">
+            <div class="text-5xl mb-4">🎉</div>
+            <h2 id="msg-title" class="text-2xl font-bold mb-2">알림</h2>
+            <p id="msg-desc" class="text-gray-600 mb-6">메시지 내용</p>
+            <button onclick="closeMsg()" class="bg-orange-500 text-white px-6 py-2 rounded-xl font-bold hover:bg-orange-600 w-full">확인</button>
+        </div>
+    </div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- Firebase 초기화 ---
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'chicken-tycoon';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    
+    let app, auth, db, currentUser = null, currentNickname = "";
+    
+    if (firebaseConfig) {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+    }
+
+    // --- 게임 상태 (Game State) ---
+    let state = {
+        money: 0,
+        clickPower: 100, // 터치당 버는 돈 (기본 후라이드)
+        passiveIncome: 0 // 1초당 버는 돈
+    };
+
+    // --- 데이터 정의 ---
+    // 레시피 (클릭 파워 증가)
+    const recipes = [
+        { id: 'r1', name: '바삭 양념치킨', icon: '🌶️', baseCost: 1500, powerIncrease: 50, level: 0, desc: '달콤매콤 양념 추가!' },
+        { id: 'r2', name: '단짠 간장치킨', icon: '🧄', baseCost: 5000, powerIncrease: 200, level: 0, desc: '한국인의 밥도둑' },
+        { id: 'r3', name: '스노우 치즈치킨', icon: '🧀', baseCost: 15000, powerIncrease: 800, level: 0, desc: '치즈가루가 솔솔~' },
+        { id: 'r4', name: '알싸한 파닭', icon: '🧅', baseCost: 50000, powerIncrease: 3000, level: 0, desc: '어른들의 입맛 저격' },
+        { id: 'r5', name: '프리미엄 오븐구이', icon: '🔥', baseCost: 200000, powerIncrease: 10000, level: 0, desc: '기름을 쫙 뺀 건강함' },
+        { id: 'r6', name: '순금박 로얄치킨', icon: '👑', baseCost: 1000000, powerIncrease: 50000, level: 0, desc: '회장님만 먹는다는 전설의 맛' }
+    ];
+
+    // 직원/시설 (초당 수익 증가)
+    const staffs = [
+        { id: 's1', name: '단기 알바생', icon: '👦', baseCost: 2000, passiveIncrease: 50, count: 0, desc: '서빙을 도와줍니다.' },
+        { id: 's2', name: '고성능 튀김기', icon: '⚙️', baseCost: 10000, passiveIncrease: 300, count: 0, desc: '동시에 여러 마리를 튀겨요!' },
+        { id: 's3', name: '숙련된 주방장', icon: '👨‍🍳', baseCost: 45000, passiveIncrease: 1500, count: 0, desc: '치킨 튀기는 속도가 예술입니다.' },
+        { id: 's4', name: '배달 라이더 군단', icon: '🛵', baseCost: 150000, passiveIncrease: 6000, count: 0, desc: '전국 방방곡곡 총알배송!' },
+        { id: 's5', name: '드라이브 스루 매장', icon: '🏪', baseCost: 800000, passiveIncrease: 35000, count: 0, desc: '차에서 내리지 않고 픽업' },
+        { id: 's6', name: '치킨 프랜차이즈 본사', icon: '🏢', baseCost: 5000000, passiveIncrease: 200000, count: 0, desc: '전국 가맹점에서 돈이 들어옵니다.' }
+    ];
+
+    // --- DOM 요소 참조 ---
+    const elements = {
+        money: document.getElementById('money-display'),
+        clickPower: document.getElementById('click-power-display'),
+        passiveIncome: document.getElementById('passive-income-display'),
+        mainChicken: document.getElementById('main-chicken'),
+        recipeList: document.getElementById('recipe-list'),
+        staffList: document.getElementById('staff-list'),
+        rankingList: document.getElementById('ranking-list'),
+        tabRecipe: document.getElementById('tab-recipe'),
+        tabStaff: document.getElementById('tab-staff'),
+        tabRanking: document.getElementById('tab-ranking')
+    };
+
+    // --- 숫자 포맷팅 (콤마 찍기) ---
+    function formatMoney(num) {
+        return num.toLocaleString('ko-KR');
+    }
+
+    // --- UI 업데이트 함수 ---
+    function updateUI() {
+        elements.money.innerText = formatMoney(state.money);
+        elements.clickPower.innerText = formatMoney(state.clickPower);
+        elements.passiveIncome.innerText = formatMoney(state.passiveIncome);
+
+        // 구매 가능 여부에 따라 버튼 상태 (비활성화/활성화) 업데이트
+        updateListButtons('recipe');
+        updateListButtons('staff');
+    }
+
+    // 비용 계산 로직 (레벨업 할수록 비싸짐: 기본비용 * 1.15^레벨)
+    function calculateCost(baseCost, level) {
+        return Math.floor(baseCost * Math.pow(1.15, level));
+    }
+
+    // --- 메인 상호작용 (클릭) ---
+    elements.mainChicken.addEventListener('mousedown', (e) => handleChickenClick(e.clientX, e.clientY));
+    elements.mainChicken.addEventListener('touchstart', (e) => {
+        // 모바일 터치 이벤트
+        const touch = e.touches[0];
+        handleChickenClick(touch.clientX, touch.clientY);
+    });
+
+    // 키보드 상호작용 (스페이스바, 엔터)
+    window.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault(); // 스페이스바 스크롤 등 기본 동작 방지
+            
+            // 시각적 눌림 효과
+            elements.mainChicken.style.transform = 'scale(0.9)';
+            
+            // 치킨 버튼의 정중앙 좌표 계산
+            const rect = elements.mainChicken.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            
+            handleChickenClick(x, y);
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+            // 시각적 눌림 효과 원상복구
+            elements.mainChicken.style.transform = '';
+        }
+    });
+
+    function handleChickenClick(x, y) {
+        // 돈 추가
+        state.money += state.clickPower;
+        
+        // 플로팅 텍스트 생성
+        createFloatingText(x, y, `+${formatMoney(state.clickPower)}`);
+        
+        // 사운드 효과 대용으로 진동 (모바일 지원시)
+        if(navigator.vibrate) navigator.vibrate(20);
+
+        updateUI();
+    }
+
+    function createFloatingText(x, y, text) {
+        const floater = document.createElement('div');
+        floater.className = 'floating-text';
+        floater.innerText = text;
+        
+        // 약간의 랜덤성 부여
+        const offsetX = (Math.random() - 0.5) * 40;
+        floater.style.left = `${x + offsetX}px`;
+        floater.style.top = `${y - 20}px`;
+        
+        document.body.appendChild(floater);
+        
+        // 애니메이션 끝나면 삭제
+        setTimeout(() => {
+            floater.remove();
+        }, 1000);
+    }
+
+    // --- 리스트 렌더링 함수 ---
+    function renderList(type) {
+        const listData = type === 'recipe' ? recipes : staffs;
+        const container = type === 'recipe' ? elements.recipeList : elements.staffList;
+        container.innerHTML = '';
+
+        listData.forEach((item, index) => {
+            const cost = calculateCost(item.baseCost, type === 'recipe' ? item.level : item.count);
+            const levelOrCount = type === 'recipe' ? `Lv.${item.level}` : `${item.count}개 보유`;
+            const effectText = type === 'recipe' ? `클릭 +${formatMoney(item.powerIncrease)}` : `초당 +${formatMoney(item.passiveIncrease)}`;
+            const isRecipe = type === 'recipe';
+
+            const itemHtml = `
+                <button id="btn-${type}-${index}" 
+                        class="upgrade-item panel p-4 flex items-center justify-between w-full text-left bg-white"
+                        onclick="buyItem('${type}', ${index})">
+                    <div class="flex items-center gap-4">
+                        <div class="text-4xl bg-gray-100 w-16 h-16 rounded-xl flex items-center justify-center">${item.icon}</div>
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800">${item.name} <span class="text-sm text-orange-500 ml-1 font-normal bg-orange-100 px-2 py-0.5 rounded-full">${levelOrCount}</span></h3>
+                            <p class="text-sm text-gray-500">${item.desc}</p>
+                            <p class="text-sm font-bold ${isRecipe ? 'text-blue-500' : 'text-green-500'} mt-1">${effectText}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-bold text-yellow-600 text-lg flex items-center gap-1 justify-end">
+                            💰 <span>${formatMoney(cost)}</span>
+                        </div>
+                        <div class="text-xs bg-orange-500 text-white px-3 py-1 rounded-full mt-1 inline-block">구매</div>
+                    </div>
+                </button>
+            `;
+            container.insertAdjacentHTML('beforeend', itemHtml);
+        });
+    }
+
+    function updateListButtons(type) {
+        const listData = type === 'recipe' ? recipes : staffs;
+        listData.forEach((item, index) => {
+            const btn = document.getElementById(`btn-${type}-${index}`);
+            if (btn) {
+                const cost = calculateCost(item.baseCost, type === 'recipe' ? item.level : item.count);
+                if (state.money >= cost) {
+                    btn.removeAttribute('disabled');
+                } else {
+                    btn.setAttribute('disabled', 'true');
+                }
+            }
+        });
+    }
+
+    // --- 구매 로직 ---
+    window.buyItem = function(type, index) {
+        const item = type === 'recipe' ? recipes[index] : staffs[index];
+        const currentLvl = type === 'recipe' ? item.level : item.count;
+        const cost = calculateCost(item.baseCost, currentLvl);
+
+        if (state.money >= cost) {
+            state.money -= cost;
+            
+            if (type === 'recipe') {
+                item.level++;
+                state.clickPower += item.powerIncrease;
+                if(item.level === 1) showMsg("레시피 획득!", `${item.name} 레시피를 개발했습니다!\n클릭당 수익이 대폭 증가합니다.`);
+            } else {
+                item.count++;
+                state.passiveIncome += item.passiveIncrease;
+            }
+            
+            renderList(type); // 해당 리스트 다시 그리기 (비용 및 레벨 갱신)
+            updateUI();
+        }
+    };
+
+    // --- 탭 전환 로직 ---
+    elements.tabRecipe.addEventListener('click', () => {
+        elements.recipeList.classList.remove('hidden');
+        elements.staffList.classList.add('hidden');
+        elements.rankingList.classList.add('hidden');
+        
+        elements.tabRecipe.className = "flex-1 py-3 bg-orange-500 text-white rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+        elements.tabStaff.className = "flex-1 py-3 bg-white text-orange-500 border-2 border-orange-500 rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+        elements.tabRanking.className = "flex-1 py-3 bg-white text-orange-500 border-2 border-orange-500 rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+    });
+
+    elements.tabStaff.addEventListener('click', () => {
+        elements.staffList.classList.remove('hidden');
+        elements.recipeList.classList.add('hidden');
+        elements.rankingList.classList.add('hidden');
+        
+        elements.tabStaff.className = "flex-1 py-3 bg-orange-500 text-white rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+        elements.tabRecipe.className = "flex-1 py-3 bg-white text-orange-500 border-2 border-orange-500 rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+        elements.tabRanking.className = "flex-1 py-3 bg-white text-orange-500 border-2 border-orange-500 rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+    });
+
+    elements.tabRanking.addEventListener('click', () => {
+        elements.rankingList.classList.remove('hidden');
+        elements.recipeList.classList.add('hidden');
+        elements.staffList.classList.add('hidden');
+        
+        elements.tabRanking.className = "flex-1 py-3 bg-orange-500 text-white rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+        elements.tabRecipe.className = "flex-1 py-3 bg-white text-orange-500 border-2 border-orange-500 rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+        elements.tabStaff.className = "flex-1 py-3 bg-white text-orange-500 border-2 border-orange-500 rounded-xl font-bold text-[1rem] md:text-xl shadow-md transition transform active:scale-95";
+    });
+
+    // --- 자동 수익 & 자동 저장 (게임 루프) ---
+    let autoSaveTimer = 0;
+    setInterval(() => {
+        if (state.passiveIncome > 0) {
+            state.money += state.passiveIncome;
+            updateUI();
+        }
+        
+        // 3초마다 클라우드 자동 저장
+        if (currentNickname) {
+            autoSaveTimer++;
+            if (autoSaveTimer >= 3) {
+                saveDataToCloud();
+                autoSaveTimer = 0;
+            }
+        }
+    }, 1000);
+
+    // --- Firebase 데이터 저장/불러오기 ---
+    async function saveDataToCloud() {
+        if (!currentUser || !currentNickname || !db) return;
+        try {
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', currentNickname);
+            await setDoc(docRef, {
+                nickname: currentNickname,
+                state: state,
+                recipeLevels: recipes.map(r => r.level),
+                staffCounts: staffs.map(s => s.count),
+                lastUpdated: Date.now()
+            });
+        } catch (e) {
+            console.error("Save error", e);
+        }
+    }
+
+    function startRankingListener() {
+        if (!currentUser || !db) return;
+        const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'players');
+        onSnapshot(playersCol, (snapshot) => {
+            let players = [];
+            snapshot.forEach(doc => {
+                players.push(doc.data());
+            });
+            
+            // 돈 기준으로 내림차순 정렬 (서버 부하를 줄이기 위해 클라이언트에서 정렬)
+            players.sort((a, b) => b.state.money - a.state.money);
+            
+            renderRanking(players);
+        }, (error) => {
+            console.error("Ranking fetch error:", error);
+        });
+    }
+
+    function renderRanking(players) {
+        elements.rankingList.innerHTML = '';
+        
+        if (players.length === 0) {
+            elements.rankingList.innerHTML = '<div class="text-center text-gray-500 mt-10">아직 등록된 사장님이 없습니다.</div>';
+            return;
+        }
+
+        players.forEach((p, index) => {
+            const isMe = p.nickname === currentNickname;
+            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}위`;
+            const medalClass = index < 3 ? 'text-3xl' : 'text-xl text-gray-500 font-bold';
+
+            const itemHtml = `
+                <div class="panel p-4 flex items-center justify-between ${isMe ? 'bg-orange-50 border-orange-400 border-2 shadow-md' : 'bg-white'}">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 text-center ${medalClass}">${medal}</div>
+                        <div>
+                            <div class="font-bold text-lg text-gray-800">${p.nickname}</div>
+                            ${isMe ? '<div class="text-xs text-orange-500 font-bold">나의 치킨집</div>' : ''}
+                        </div>
+                    </div>
+                    <div class="font-bold text-yellow-600 text-lg">
+                        💰 ${formatMoney(p.state.money)}
+                    </div>
+                </div>
+            `;
+            elements.rankingList.insertAdjacentHTML('beforeend', itemHtml);
+        });
+    }
+
+    // --- 로그인 프로세스 ---
+    async function initAuth() {
+        try {
+            if(auth) {
+                const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (token) {
+                    await signInWithCustomToken(auth, token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+            }
+            document.getElementById('nickname-modal').classList.remove('hidden');
+        } catch (e) {
+            console.error("Auth error", e);
+            document.getElementById('nickname-modal').classList.remove('hidden');
+        }
+    }
+
+    window.loginWithNickname = async function() {
+        const input = document.getElementById('nickname-input').value.trim();
+        if(!input) {
+            showMsg("알림", "멋진 닉네임을 입력해주세요!");
+            return;
+        }
+        if(input.length > 10) {
+            showMsg("알림", "닉네임은 10자 이내로 입력해주세요.");
+            return;
+        }
+        
+        currentNickname = input;
+        document.getElementById('nickname-modal').classList.add('hidden');
+        
+        if (currentUser && db) {
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', currentNickname);
+                const docSnap = await getDoc(docRef);
+                
+                if (docSnap.exists()) {
+                    // 기존 데이터 불러오기
+                    const data = docSnap.data();
+                    state = data.state || state;
+                    if(data.recipeLevels) data.recipeLevels.forEach((lv, i) => { if(recipes[i]) recipes[i].level = lv; });
+                    if(data.staffCounts) data.staffCounts.forEach((c, i) => { if(staffs[i]) staffs[i].count = c; });
+                    showMsg("환영합니다!", `${currentNickname} 사장님, 다시 오셨군요!\n이전 영업 기록을 불러왔습니다.`);
+                } else {
+                    showMsg("환영합니다!", `새로운 사장님 ${currentNickname}님!\n최고의 치킨 제국을 건설해보세요!`);
+                    saveDataToCloud(); // 초기 데이터 저장
+                }
+                startRankingListener();
+            } catch(e) {
+                console.error("Load error", e);
+                showMsg("환영합니다!", `${currentNickname}님, 게임을 시작합니다!`);
+            }
+        } else {
+            showMsg("환영합니다!", `${currentNickname}님, 게임을 시작합니다! (클라우드 저장 비활성화)`);
+        }
+        
+        initGame();
+    };
+
+    // --- 커스텀 모달 알림 ---
+    const msgModal = document.getElementById('msg-modal');
+    const msgBox = document.getElementById('msg-box');
+    const msgTitle = document.getElementById('msg-title');
+    const msgDesc = document.getElementById('msg-desc');
+
+    function showMsg(title, desc) {
+        msgTitle.innerText = title;
+        msgDesc.innerText = desc;
+        msgModal.classList.remove('hidden');
+        // 애니메이션 효과
+        setTimeout(() => {
+            msgBox.classList.remove('scale-95', 'opacity-0');
+            msgBox.classList.add('scale-100', 'opacity-100');
+        }, 10);
+    }
+
+    window.closeMsg = function() {
+        msgBox.classList.remove('scale-100', 'opacity-100');
+        msgBox.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            msgModal.classList.add('hidden');
+        }, 300);
+    }
+
+    // --- 초기화 ---
+    function initGame() {
+        renderList('recipe');
+        renderList('staff');
+        updateUI();
+    }
+
+    // 초기 실행 시 인증 절차부터 시작
+    initAuth();
+
+</script>
+</body>
+</html>
