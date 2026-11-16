@@ -146,6 +146,29 @@
         </div>
     </div>
 
+    <!-- 이벤트 설정 모달 -->
+    <div id="event-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center z-[70] backdrop-blur-sm hidden">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center">
+            <div class="text-6xl mb-4">🚀</div>
+            <h2 class="text-3xl font-bold mb-2 text-orange-600">이벤트 배율 설정</h2>
+            <p class="text-gray-600 mb-6 text-sm">클릭 수익과 초당 수익에 적용할<br>배율(x)을 자유롭게 입력하세요.</p>
+            <div class="flex flex-col gap-4 mb-6 text-left">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">클릭 수익 배율</label>
+                    <input type="number" id="click-mult-input" value="10" min="1" class="w-full text-center text-xl p-3 border-4 border-orange-200 rounded-xl focus:outline-none focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">초당 수익 배율</label>
+                    <input type="number" id="passive-mult-input" value="10" min="1" class="w-full text-center text-xl p-3 border-4 border-orange-200 rounded-xl focus:outline-none focus:border-orange-500">
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeEventModal()" class="bg-gray-300 text-gray-700 px-6 py-4 rounded-xl font-bold hover:bg-gray-400 w-1/3 text-xl shadow-lg transition active:scale-95">취소</button>
+                <button onclick="applyEventMultiplier()" class="bg-orange-500 text-white px-6 py-4 rounded-xl font-bold hover:bg-orange-600 w-2/3 text-xl shadow-lg transition active:scale-95">적용</button>
+            </div>
+        </div>
+    </div>
+
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -207,6 +230,7 @@
 
     // --- 숫자 포맷팅 (콤마 찍기) ---
     function formatMoney(num) {
+        if (num >= 1e68) return "∞ (무한)";
         return num.toLocaleString('ko-KR');
     }
 
@@ -234,7 +258,8 @@
         handleChickenClick(touch.clientX, touch.clientY);
     });
 
-    // 키보드 상호작용 (스페이스바, 엔터)
+    // 키보드 상호작용 (스페이스바, 엔터) 및 비밀 코드
+    let secretCode = "";
     window.addEventListener('keydown', (e) => {
         if (e.key === ' ' || e.key === 'Enter') {
             e.preventDefault(); // 스페이스바 스크롤 등 기본 동작 방지
@@ -248,6 +273,24 @@
             const y = rect.top + rect.height / 2;
             
             handleChickenClick(x, y);
+        }
+
+        // 비밀 코드 (치트키) 로직
+        if (e.key && e.key.length === 1) {
+            secretCode += e.key;
+            if (secretCode.length > 10) secretCode = secretCode.slice(-10); // 길이 제한
+            
+            if (secretCode.includes("1028")) {
+                state.money += 1e68; // 무량대수 (10^68) 원 추가
+                updateUI();
+                showMsg("비밀 코드 발동! 💸", "어둠의 경로로 무량대수(10^68) 원이 입금되었습니다!");
+                secretCode = ""; // 초기화
+            }
+
+            if (secretCode.includes("1101")) {
+                document.getElementById('event-modal').classList.remove('hidden');
+                secretCode = ""; // 초기화
+            }
         }
     });
 
@@ -331,7 +374,7 @@
             const btn = document.getElementById(`btn-${type}-${index}`);
             if (btn) {
                 const cost = calculateCost(item.baseCost, type === 'recipe' ? item.level : item.count);
-                if (state.money >= cost) {
+                if (state.money >= cost || state.money >= 1e68) {
                     btn.removeAttribute('disabled');
                 } else {
                     btn.setAttribute('disabled', 'true');
@@ -346,8 +389,11 @@
         const currentLvl = type === 'recipe' ? item.level : item.count;
         const cost = calculateCost(item.baseCost, currentLvl);
 
-        if (state.money >= cost) {
-            state.money -= cost;
+        if (state.money >= cost || state.money >= 1e68) {
+            // 무량대수 미만일 때만 돈이 차감되도록 설정
+            if (state.money < 1e68) {
+                state.money -= cost;
+            }
             
             if (type === 'recipe') {
                 item.level++;
@@ -522,7 +568,19 @@
                     state = data.state || state;
                     if(data.recipeLevels) data.recipeLevels.forEach((lv, i) => { if(recipes[i]) recipes[i].level = lv; });
                     if(data.staffCounts) data.staffCounts.forEach((c, i) => { if(staffs[i]) staffs[i].count = c; });
-                    showMsg("환영합니다!", `${currentNickname} 사장님, 다시 오셨군요!\n이전 영업 기록을 불러왔습니다.`);
+                    
+                    // 오프라인(방치형) 수익 정산 로직
+                    let offlineMsg = "";
+                    if (data.lastUpdated && state.passiveIncome > 0 && state.money < 1e68) {
+                        const offlineSeconds = Math.floor((Date.now() - data.lastUpdated) / 1000);
+                        if (offlineSeconds > 60) { // 1분(60초) 이상 자리를 비웠을 때만 지급
+                            const offlineEarned = offlineSeconds * state.passiveIncome;
+                            state.money += offlineEarned;
+                            offlineMsg = `\n\n쉬는 동안 직원들이 열심히 일해서\n💰 ${formatMoney(offlineEarned)}원을 벌어두었습니다!`;
+                        }
+                    }
+
+                    showMsg("환영합니다!", `${currentNickname} 사장님, 다시 오셨군요!\n이전 영업 기록을 불러왔습니다.${offlineMsg}`);
                 } else {
                     showMsg("환영합니다!", `새로운 사장님 ${currentNickname}님!\n최고의 치킨 제국을 건설해보세요!`);
                     saveDataToCloud(); // 초기 데이터 저장
@@ -562,6 +620,24 @@
         setTimeout(() => {
             msgModal.classList.add('hidden');
         }, 300);
+    }
+
+    // 이벤트 모달 닫기
+    window.closeEventModal = function() {
+        document.getElementById('event-modal').classList.add('hidden');
+    }
+
+    // 이벤트 배율 적용하기
+    window.applyEventMultiplier = function() {
+        const clickMult = parseFloat(document.getElementById('click-mult-input').value) || 1;
+        const passiveMult = parseFloat(document.getElementById('passive-mult-input').value) || 1;
+        
+        state.clickPower *= clickMult;
+        state.passiveIncome *= passiveMult;
+        
+        closeEventModal();
+        updateUI();
+        showMsg("이벤트 발동! 🚀", `클릭 수익이 ${clickMult}배, 초당 수익이 ${passiveMult}배로 폭증했습니다!`);
     }
 
     // --- 초기화 ---
