@@ -1,0 +1,3134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Peaceful Life In My Own Island</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Cute Rounded Fonts for Korean & English -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-cute: 'Jua', 'Nunito', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-cute);
+      background-color: #7dd3fc;
+    }
+
+    /* Soft floating title animation */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-0.5deg); }
+      50% { transform: translateY(-8px) rotate(0.5deg); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.88) translateY(10px); }
+      70% { opacity: 1; transform: scale(1.02) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes slideInRight {
+      0% { opacity: 0; transform: translateX(30px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes slideInLeft {
+      0% { opacity: 0; transform: translateX(-28px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    .animate-pop {
+      animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-sidebar {
+      animation: slideInRight 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-shop {
+      animation: slideInLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Cozy tactile button styling */
+    .cozy-btn {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+    }
+    .cozy-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.14);
+    }
+    .cozy-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.14);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(251, 146, 60, 0.45);
+      border-radius: 9999px;
+    }
+
+    /* Game Canvas */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Drawing Studio Checkerboard */
+    .draw-board-wrapper {
+      background-image:
+        linear-gradient(45deg, #f3f4f6 25%, transparent 25%),
+        linear-gradient(-45deg, #f3f4f6 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f3f4f6 75%),
+        linear-gradient(-45deg, transparent 75%, #f3f4f6 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       BACKGROUND GAME WORLD CANVAS
+       ========================================================= -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- =========================================================
+       SCREEN 1: TITLE & NAME ENTRY SCREEN
+       ========================================================= -->
+  <div id="titleScreen" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-sky-300/75 via-emerald-100/60 to-amber-100/75 backdrop-blur-xs">
+    <div class="max-w-3xl w-full flex flex-col items-center text-center">
+      <!-- Cute Top Badge -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 mb-4 rounded-full bg-white/90 text-amber-700 shadow-sm border-2 border-amber-200 text-sm sm:text-base">
+        <span>🌿</span>
+        <span>나만의 작은 섬에서 보내는 평화로운 하루</span>
+        <span>🐾</span>
+      </div>
+
+      <!-- Largest Title Text -->
+      <h1 class="animate-float text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-amber-900 drop-shadow-[0_5px_0_rgba(255,255,255,0.95)] leading-tight mb-8">
+        Peaceful Life In My Own Island
+      </h1>
+
+      <!-- Name Input Card -->
+      <div class="w-full max-w-md bg-white/95 rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-amber-200">
+        <label for="playerNameInput" class="block text-xl sm:text-2xl text-amber-900 mb-3">
+          🏝️ 섬에서 불릴 이름을 적어주세요
+        </label>
+        <input
+          id="playerNameInput"
+          type="text"
+          maxlength="12"
+          autocomplete="off"
+          placeholder="2자 이상 입력해주세요 (예: 치이)"
+          class="w-full px-5 py-3.5 text-center text-xl sm:text-2xl text-gray-800 bg-amber-50/70 border-2 border-amber-300 rounded-2xl focus:outline-none focus:border-orange-400 focus:bg-white transition"
+        />
+        <p id="nameHintText" class="text-sm text-amber-600/80 mt-2">
+          이름을 2글자 이상 입력하면 확인 버튼이 나타나요!
+        </p>
+
+        <!-- Confirm Button (Hidden until >= 2 characters entered) -->
+        <div id="titleConfirmWrap" class="hidden mt-5">
+          <button
+            id="titleConfirmBtn"
+            type="button"
+            class="cozy-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-orange-400 to-amber-400 hover:from-orange-500 hover:to-amber-500 text-white text-2xl font-bold tracking-wide border-2 border-orange-500 cursor-pointer"
+          >
+            확인 ✨
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 2: CHARACTER DECORATION STUDIO (FREEHAND DRAWING)
+       ========================================================= -->
+  <div id="decorationScreen" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-amber-950/45 backdrop-blur-sm overflow-y-auto">
+    <div class="animate-pop w-full max-w-2xl bg-amber-50 rounded-3xl p-5 sm:p-7 shadow-2xl border-4 border-orange-300 my-auto">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b-2 border-amber-200">
+        <div>
+          <h2 class="text-2xl sm:text-3xl text-orange-800 flex items-center gap-2">
+            <span>🎨</span>
+            <span>캐릭터 꾸미기 (Decoration)</span>
+          </h2>
+          <p class="text-sm sm:text-base text-amber-800/80 mt-0.5">
+            정해진 스타일 없이 내가 직접 그려서 나만의 캐릭터 모습을 완성해요!
+          </p>
+        </div>
+        <button
+          id="toggleGuideBtn"
+          type="button"
+          class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-white border-2 border-amber-300 text-amber-800 text-sm hover:bg-amber-100 cursor-pointer"
+        >
+          👤 가이드 선: 켜짐
+        </button>
+      </div>
+
+      <!-- Main Studio Area -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 mt-5 items-center">
+        <!-- Left: Drawing Canvas -->
+        <div class="md:col-span-6 flex flex-col items-center">
+          <div class="relative w-60 h-60 sm:w-64 sm:h-64 rounded-3xl overflow-hidden border-4 border-orange-300 shadow-inner draw-board-wrapper bg-white">
+            <canvas id="guideCanvas" width="256" height="256" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+            <canvas id="drawCanvas" width="256" height="256" class="relative z-10 w-full h-full cursor-crosshair touch-none"></canvas>
+          </div>
+          <div class="flex items-center gap-2 mt-3">
+            <button id="undoDrawBtn" type="button" class="cozy-btn px-3 py-1.5 rounded-xl bg-white border-2 border-amber-300 text-amber-900 text-sm cursor-pointer">
+              ↩️ 되돌리기
+            </button>
+            <button id="clearDrawBtn" type="button" class="cozy-btn px-3 py-1.5 rounded-xl bg-rose-100 border-2 border-rose-300 text-rose-800 text-sm cursor-pointer">
+              🗑️ 전체 지우기
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Palette, Brush Sizes & Live Preview -->
+        <div class="md:col-span-6 flex flex-col gap-4">
+          <div class="bg-white p-3.5 rounded-2xl border-2 border-amber-200">
+            <div class="text-sm text-amber-900 mb-2 flex items-center justify-between">
+              <span>🖍️ 색상 선택</span>
+              <label class="inline-flex items-center gap-1 text-xs text-amber-700 cursor-pointer">
+                <span>직접 고르기</span>
+                <input id="customColorPicker" type="color" value="#3b2f2f" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+              </label>
+            </div>
+            <div id="colorPalette" class="grid grid-cols-7 gap-2"></div>
+          </div>
+
+          <div class="bg-white p-3.5 rounded-2xl border-2 border-amber-200">
+            <div class="text-sm text-amber-900 mb-2">🖌️ 브러시 굵기 & 도구</div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button data-size="4" class="brush-btn active-brush px-3 py-1.5 rounded-xl border-2 border-orange-400 bg-orange-100 text-orange-900 text-sm cursor-pointer">가늘게</button>
+              <button data-size="8" class="brush-btn px-3 py-1.5 rounded-xl border-2 border-amber-200 bg-amber-50 text-amber-900 text-sm cursor-pointer">보통</button>
+              <button data-size="15" class="brush-btn px-3 py-1.5 rounded-xl border-2 border-amber-200 bg-amber-50 text-amber-900 text-sm cursor-pointer">굵게</button>
+              <button id="eraserBtn" type="button" class="px-3 py-1.5 rounded-xl border-2 border-amber-200 bg-amber-50 text-amber-900 text-sm cursor-pointer">🧽 지우개</button>
+            </div>
+          </div>
+
+          <div class="bg-emerald-50 p-3 rounded-2xl border-2 border-emerald-200 flex items-center gap-3">
+            <canvas id="previewMiniCanvas" width="72" height="72" class="w-16 h-16 rounded-2xl bg-emerald-200/70 border border-emerald-300 shrink-0"></canvas>
+            <div class="text-xs sm:text-sm text-emerald-900 leading-relaxed">
+              <div class="font-bold text-emerald-800">미리보기</div>
+              <div>섬에 들어가서도 오른쪽 위 <span class="px-1.5 py-0.5 bg-white rounded border border-emerald-300 text-xs">🎨 캐릭터 수정</span> 버튼으로 언제든 다시 그릴 수 있어요!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p id="drawWarningText" class="hidden text-center text-rose-600 text-sm mt-3">
+        ✏️ 캔버스에 먼저 나만의 캐릭터를 조금이라도 그려주세요!
+      </p>
+
+      <div class="mt-5 flex justify-end gap-3">
+        <button
+          id="decorationConfirmBtn"
+          type="button"
+          class="cozy-btn w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-white text-xl font-bold border-2 border-emerald-600 cursor-pointer"
+        >
+          확인 (섬으로 출발!) 🏝️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 3: IN-GAME HUD & INTERACTIVE UI OVERLAYS
+       ========================================================= -->
+  <div id="gameHud" class="hidden fixed inset-0 z-30 pointer-events-none">
+    <!-- Top Bar: Real Time / Season / Weather + S-Money + Action Buttons -->
+    <div class="flex flex-wrap items-start justify-between gap-2 p-3 sm:p-4">
+      <!-- Real-Time Environment & S-Money Status Card -->
+      <div class="pointer-events-auto bg-white/92 backdrop-blur-xs rounded-2xl px-3.5 py-2.5 shadow-md border-2 border-amber-200 text-amber-950 flex flex-col gap-1.5">
+        <div class="flex items-center flex-wrap gap-2 text-sm sm:text-base">
+          <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-bold" id="hudPlayerName">플레이어</span>
+          <span id="hudRealDate" class="text-xs sm:text-sm text-amber-800">2026.12.01</span>
+          <span id="hudRealClock" class="font-bold text-orange-600 text-sm sm:text-base">12:00:00</span>
+          <!-- S-Money Currency Pill -->
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-yellow-100 border border-yellow-400 text-amber-900 font-bold text-sm shadow-xs">
+            <span>🪙</span>
+            <span id="hudSmoney">30</span>
+            <span class="text-xs text-amber-700">스머니</span>
+          </span>
+        </div>
+        <div class="flex items-center flex-wrap gap-2 text-xs sm:text-sm text-gray-700">
+          <span id="hudSeason" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">🌿 계절 연동중</span>
+          <span id="hudWeather" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">☀️ 날씨 확인중...</span>
+          <span id="hudWoodCount" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">🪵 목재 0개</span>
+        </div>
+      </div>
+
+      <!-- Top-Right Action Buttons -->
+      <div class="pointer-events-auto flex items-center gap-2">
+        <button
+          id="reopenDecoBtn"
+          type="button"
+          class="cozy-btn px-3 py-2 rounded-2xl bg-white/95 border-2 border-orange-300 text-orange-800 text-xs sm:text-base flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>🎨</span>
+          <span>캐릭터 수정</span>
+        </button>
+        <button
+          id="toggleBgmBtn"
+          type="button"
+          class="cozy-btn px-3 py-2 rounded-2xl bg-pink-100/95 border-2 border-pink-300 text-pink-800 text-xs sm:text-base flex items-center gap-1 cursor-pointer"
+          title="치이카와 파자마파티즈 BGM 켜기/끄기"
+        >
+          <span>🎵</span>
+          <span id="bgmBtnLabel">파자마파티즈 ON</span>
+        </button>
+        <button
+          id="openHelpBtn"
+          type="button"
+          class="cozy-btn px-3 py-2 rounded-2xl bg-orange-100/95 border-2 border-orange-300 text-orange-800 text-xs sm:text-base flex items-center gap-1 cursor-pointer"
+          title="안내 문구 없애기 / 다시 보기"
+        >
+          <span>📙</span>
+          <span id="helpBtnLabel">안내 숨기기</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SMALL ORANGE TUTORIAL FRAME (작은 주황색 글틀)
+         ========================================================= -->
+    <div id="orangeTutorialBox" class="pointer-events-auto animate-pop mx-3 sm:mx-4 mt-1 max-w-md bg-orange-50/95 backdrop-blur-xs rounded-2xl p-4 shadow-lg border-3 border-orange-400 text-orange-950">
+      <div class="flex items-center justify-between pb-2 mb-2 border-b border-orange-200">
+        <div class="flex items-center gap-1.5 text-base sm:text-lg font-bold text-orange-700">
+          <span>📙</span>
+          <span>섬 생활 안내서</span>
+        </div>
+        <button id="closeTutorialBtn" type="button" class="px-2.5 py-1 rounded-lg bg-orange-400 hover:bg-orange-500 text-white text-xs sm:text-sm font-bold cursor-pointer">
+          안내 없애기 ✕
+        </button>
+      </div>
+      <ul class="space-y-1.5 text-xs sm:text-sm leading-relaxed text-orange-900">
+        <li>• <b>방향키 (↑↓←→)</b> : 섬 곳곳을 자유롭게 걸어 다녀요.</li>
+        <li>• <b>스페이스바 (Space)</b> : 폴짝! 귀엽게 점프할 수 있어요.</li>
+        <li>• <b>J 키</b> : 바닥 물건을 줍거나, <b>나무 앞</b>에서 나무를 흔들어 사과·나뭇가지·열매를 떨어뜨려요!</li>
+        <li>• <b>상인 & 스머니 🪙</b> : 섬 곳곳의 <b>상인</b>에게 다가가면 열매·물고기·목재를 팔아 <b>스머니</b>를 벌고, <b>도끼·낚싯대·텐트·모닥불·목수 망치</b> 등을 살 수 있어요!</li>
+        <li>• <b>E 키 (도구 사용 / 설치)</b> : 아래 도구함에서 도구를 고른 뒤 <b>E 키</b>(또는 사용 버튼)를 누르면 나무에서 목재를 얻거나, 낚시, 모닥불·텐트·집 짓기를 할 수 있어요! (나무·동물·연못 위에는 설치 불가!)</li>
+      </ul>
+      <div class="mt-3 pt-2 border-t border-orange-200 flex justify-end">
+        <button id="closeTutorialBottomBtn" type="button" class="cozy-btn w-full py-2 rounded-xl bg-orange-400 hover:bg-orange-500 text-white text-sm font-bold cursor-pointer">
+          안내 문구 없애기 ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MERCHANT SHOP PANEL (Appears automatically near any merchant)
+         ========================================================= -->
+    <div id="merchantShopPanel" class="hidden pointer-events-auto animate-shop fixed left-3 sm:left-4 top-28 sm:top-24 w-72 sm:w-80 max-h-[62vh] flex flex-col bg-amber-50/96 backdrop-blur-xs rounded-3xl shadow-2xl border-3 border-amber-400 text-amber-950 overflow-hidden">
+      <!-- Shop Header -->
+      <div class="px-4 py-3 bg-gradient-to-r from-amber-300 to-orange-300 flex items-center justify-between border-b-2 border-amber-400">
+        <div class="flex items-center gap-2">
+          <span id="shopMerchantEmoji" class="text-2xl">🦝</span>
+          <div>
+            <div id="shopMerchantName" class="font-bold text-base sm:text-lg leading-tight text-amber-950">도구 상인 너굴이</div>
+            <div id="shopMerchantSub" class="text-[11px] text-amber-900/90">열매를 팔고 멋진 도구를 사보세요!</div>
+          </div>
+        </div>
+        <button id="closeShopBtn" type="button" class="px-2 py-0.5 rounded-lg bg-white/80 hover:bg-white text-amber-900 text-xs cursor-pointer">✕</button>
+      </div>
+
+      <!-- Shop Tabs: Buy / Sell -->
+      <div class="grid grid-cols-2 gap-1.5 p-2 bg-amber-100/80 border-b border-amber-200">
+        <button id="shopTabBuy" type="button" class="py-1.5 rounded-xl bg-orange-400 text-white text-sm font-bold cursor-pointer">🛒 물건 사기</button>
+        <button id="shopTabSell" type="button" class="py-1.5 rounded-xl bg-white text-amber-900 text-sm font-bold border border-amber-200 cursor-pointer">💰 물건 팔기</button>
+      </div>
+
+      <!-- Buy List Container -->
+      <div id="shopBuyList" class="p-2.5 overflow-y-auto space-y-2 flex-1"></div>
+
+      <!-- Sell Panel Container -->
+      <div id="shopSellPanel" class="hidden p-3 overflow-y-auto space-y-2.5 flex-1">
+        <div class="bg-white rounded-2xl p-2.5 border border-amber-200 text-xs text-amber-900">
+          열매, 나뭇가지, 통나무 목재, 연못 물고기, 꽃 등 다양한 섬의 보물을 팔아 <b>스머니</b>를 모을 수 있어요!
+        </div>
+        <button id="sellHeldBtn" type="button" class="cozy-btn w-full py-2 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 border-2 border-amber-400 text-amber-950 text-sm font-bold cursor-pointer">
+          ✋ 손에 든 물건 팔기
+        </button>
+        <button id="sellAllPocketBtn" type="button" class="cozy-btn w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-500 hover:to-teal-500 border-2 border-emerald-500 text-white text-sm font-bold cursor-pointer">
+          🎒 주머니 물건 한꺼번에 팔기
+        </button>
+        <div class="pt-1 border-t border-amber-200">
+          <div class="text-xs font-bold text-amber-800 mb-1.5">주머니 물건 개별 판매</div>
+          <div id="shopSellIndividualList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SMALL RIGHT SIDEBAR WHEN HOLDING AN ITEM (작은 사이드바)
+         ========================================================= -->
+    <div id="heldItemSidebar" class="hidden pointer-events-auto animate-sidebar fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 w-52 sm:w-56 bg-white/95 backdrop-blur-xs rounded-3xl p-4 shadow-xl border-3 border-amber-300 text-gray-800">
+      <div class="text-center pb-2.5 mb-3 border-b-2 border-amber-100">
+        <div class="text-xs text-amber-600 mb-1">지금 손에 잡은 것</div>
+        <div id="heldItemIcon" class="text-4xl mb-1">🍎</div>
+        <div id="heldItemName" class="text-base sm:text-lg font-bold text-amber-950">달콤한 사과</div>
+        <div id="heldItemPriceTag" class="text-xs text-amber-700 mt-0.5">상인 판매가: 20 스머니</div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="actionEatBtn" type="button" class="cozy-btn w-full py-2 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 border-2 border-rose-300 text-rose-900 text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>😋</span>
+          <span>먹기</span>
+        </button>
+
+        <button id="actionFeedBtn" type="button" class="cozy-btn w-full py-2 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>🐾</span>
+          <span>동물들에게 먹이기</span>
+        </button>
+
+        <button id="actionPocketBtn" type="button" class="cozy-btn w-full py-2 px-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-900 text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>🎒</span>
+          <span>주머니에 넣기</span>
+        </button>
+
+        <button id="actionDropBtn" type="button" class="cozy-btn w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>⬇️</span>
+          <span>다시 버리기</span>
+        </button>
+      </div>
+      <p id="nearbyAnimalHint" class="text-[11px] text-center text-amber-700 mt-2.5"></p>
+    </div>
+
+    <!-- Floating Toast Feedback Banner -->
+    <div id="toastBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-amber-900/92 text-white text-sm sm:text-base shadow-lg text-center max-w-[90vw]">
+      알림 메시지
+    </div>
+
+    <!-- =========================================================
+         BOTTOM BAR: TOOLBOX (EQUIP & USE) + POCKET INVENTORY
+         ========================================================= -->
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 pointer-events-auto flex flex-col items-center gap-2 max-w-[96vw]">
+      <!-- Equipped Tool Action Prompt Pill -->
+      <div id="equippedToolBanner" class="hidden items-center gap-2 bg-orange-500/95 text-white px-3.5 py-1.5 rounded-full shadow-md text-xs sm:text-sm">
+        <span id="equippedToolText">🪓 도끼 장착중 (나무 앞에서 E키)</span>
+        <button id="useToolBtn" type="button" class="px-2.5 py-0.5 rounded-full bg-white text-orange-700 font-bold text-xs cursor-pointer hover:bg-orange-50">
+          E 사용하기
+        </button>
+        <button id="unequipToolBtn" type="button" class="px-2 py-0.5 rounded-full bg-orange-700/70 text-white text-xs cursor-pointer hover:bg-orange-800">
+          해제
+        </button>
+      </div>
+
+      <!-- Tool Slots & Pocket Slots Row -->
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <!-- Owned Tools & Placeables Bar -->
+        <div class="bg-white/92 backdrop-blur-xs px-3 py-1.5 rounded-2xl shadow-md border-2 border-orange-300 flex items-center gap-1.5">
+          <span class="text-xs sm:text-sm text-orange-800 pr-1.5 border-r border-orange-200 shrink-0">🧰 도구함</span>
+          <div id="toolSlots" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <!-- Pocket Bar -->
+        <div class="bg-white/92 backdrop-blur-xs px-3 py-1.5 rounded-2xl shadow-md border-2 border-amber-200 flex items-center gap-1.5">
+          <span class="text-xs sm:text-sm text-amber-800 pr-1.5 border-r border-amber-200 shrink-0">🎒 주머니</span>
+          <div id="pocketSlots" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="mobileControls" class="md:hidden fixed bottom-24 inset-x-3 flex items-end justify-between pointer-events-none">
+      <!-- D-Pad -->
+      <div class="pointer-events-auto grid grid-cols-3 gap-1 w-28 h-28">
+        <div></div>
+        <button data-key="ArrowUp" class="mobile-key bg-white/85 active:bg-amber-200 rounded-xl border-2 border-amber-300 flex items-center justify-center text-lg shadow">⬆️</button>
+        <div></div>
+        <button data-key="ArrowLeft" class="mobile-key bg-white/85 active:bg-amber-200 rounded-xl border-2 border-amber-300 flex items-center justify-center text-lg shadow">⬅️</button>
+        <div class="bg-amber-100/50 rounded-xl"></div>
+        <button data-key="ArrowRight" class="mobile-key bg-white/85 active:bg-amber-200 rounded-xl border-2 border-amber-300 flex items-center justify-center text-lg shadow">➡️</button>
+        <div></div>
+        <button data-key="ArrowDown" class="mobile-key bg-white/85 active:bg-amber-200 rounded-xl border-2 border-amber-300 flex items-center justify-center text-lg shadow">⬇️</button>
+        <div></div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="pointer-events-auto flex flex-col gap-1.5">
+        <button id="mobileEBtn" class="w-14 h-14 rounded-full bg-amber-400/95 active:bg-amber-500 text-white font-bold border-2 border-white shadow-lg text-xs">
+          E 도구
+        </button>
+        <button id="mobileJBtn" class="w-14 h-14 rounded-full bg-orange-400/95 active:bg-orange-500 text-white font-bold border-2 border-white shadow-lg text-xs">
+          J 줍기
+        </button>
+        <button id="mobileSpaceBtn" class="w-14 h-14 rounded-full bg-emerald-400/95 active:bg-emerald-500 text-white font-bold border-2 border-white shadow-lg text-xs">
+          점프
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN GAME SCRIPT
+       ========================================================= -->
+  <script>
+    /**
+     * ============================================================================
+     * 1. CHIIKAWA 'PAJAMA PARTIES' STYLE CUTE BGM & SOUND EFFECTS ENGINE
+     *    Multi-track Web Audio synthesizer (Cute Vocal Lead + Bell + Oom-Pah Bass + Rhythm)
+     * ============================================================================
+     */
+    class CuteAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.isPlaying = false;
+        this.isMuted = false;
+        this.timerId = null;
+        this.stepIndex = 0;
+
+        // Notes in Hz (Cheerful F Major / Toy-Pop Pajama Parties feel)
+        const N = {
+          C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, Bb5: 932.33, C6: 1046.50,
+          R: 0
+        };
+
+        // 16th-note bouncy pattern (1 step = 115ms -> ~130 BPM)
+        // [leadNote, durationSteps, bassNote, bellNote, drum('k'|'s'|'')]
+        this.steps = [
+          // Bar 1: "우-와-와 우와~♪" (Bouncy signature hook)
+          [N.F5, 2, N.F3, N.A5, 'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.G5, 1, N.C4, N.R,  's'], [N.A5, 2, N.R,  N.C6, ''],
+          [N.R,  0, N.F3, N.R,  'k'], [N.F5, 1, N.R,  N.R,  ''],
+          [N.G5, 2, N.C4, N.A5, 's'], [N.R,  0, N.R,  N.R,  ''],
+
+          // Bar 2: "우와와 타쿠와~♪"
+          [N.A5, 2, N.Bb3, N.F5, 'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.G5, 1, N.F4,  N.R,  's'], [N.F5, 1, N.R,  N.R,  ''],
+          [N.D5, 2, N.C3,  N.A5, 'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.C5, 2, N.G3,  N.G5, 's'], [N.R,  0, N.R,  N.R,  ''],
+
+          // Bar 3: "우-와-와 우와~♪" (Second phrase)
+          [N.F5, 2, N.F3, N.A5, 'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.G5, 1, N.C4, N.R,  's'], [N.A5, 2, N.R,  N.C6, ''],
+          [N.R,  0, N.F3, N.R,  'k'], [N.C6, 2, N.R,  N.A5, ''],
+          [N.A5, 2, N.C4, N.F5, 's'], [N.R,  0, N.R,  N.R,  ''],
+
+          // Bar 4: Bouncy turnaround!
+          [N.G5, 1, N.G3, N.R,  'k'], [N.A5, 1, N.R,  N.R,  ''],
+          [N.G5, 1, N.C4, N.R,  's'], [N.F5, 1, N.R,  N.R,  ''],
+          [N.D5, 2, N.C3, N.G5, 'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.F5, 2, N.F3, N.C6, 's'], [N.R,  0, N.R,  N.R,  ''],
+
+          // Bar 5: Cheerful Pajama Party chorus climb!
+          [N.Bb5, 2, N.Bb3, N.F5, 'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.A5,  1, N.F4,  N.R,  's'], [N.Bb5, 1, N.R,  N.R,  ''],
+          [N.C6,  2, N.F3,  N.A5, 'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.A5,  2, N.C4,  N.F5, 's'], [N.R,  0, N.R,  N.R,  ''],
+
+          // Bar 6: Cute skip-hop response
+          [N.G5, 2, N.G3, N.Bb5, 'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.F5, 1, N.C4, N.R,   's'], [N.G5, 1, N.R,  N.R,  ''],
+          [N.A5, 2, N.F3, N.C6,  'k'], [N.R,  0, N.R,  N.R,  ''],
+          [N.F5, 2, N.C4, N.A5,  's'], [N.R,  0, N.R,  N.R,  ''],
+
+          // Bar 7: Playful dance-step phrase
+          [N.D5, 1, N.D3, N.R,  'k'], [N.F5, 1, N.R,  N.R,  ''],
+          [N.G5, 1, N.A3, N.R,  's'], [N.A5, 1, N.R,  N.R,  ''],
+          [N.Bb5, 2, N.Bb3, N.D5, 'k'], [N.A5, 1, N.R, N.R, ''],
+          [N.G5, 2, N.C4, N.C6, 's'], [N.R,  0, N.R,  N.R,  ''],
+
+          // Bar 8: Cute finale hop back to start!
+          [N.A5, 1, N.F3, N.R,  'k'], [N.G5, 1, N.R,  N.R,  ''],
+          [N.F5, 1, N.C4, N.R,  's'], [N.D5, 1, N.R,  N.R,  ''],
+          [N.C5, 1, N.C3, N.G5, 'k'], [N.G5, 1, N.R,  N.R,  ''],
+          [N.F5, 2, N.F3, N.C6, 's'], [N.R,  0, N.R,  N.R,  '']
+        ];
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      startBgm() {
+        try {
+          this.initContext();
+          if (this.isPlaying) return;
+          this.isPlaying = true;
+          this.scheduleNextNote();
+        } catch (e) {
+          console.warn('Audio init deferred:', e);
+        }
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        return !this.isMuted;
+      }
+
+      scheduleNextNote() {
+        if (!this.isPlaying) return;
+        const [lead, durSteps, bass, bell, drum] = this.steps[this.stepIndex % this.steps.length];
+        this.stepIndex++;
+
+        if (!this.isMuted && this.ctx) {
+          const now = this.ctx.currentTime;
+          const stepSec = 0.115;
+
+          // 1. Cute Chiikawa-style singing lead (triangle + soft toy-square overtone with playful scoop)
+          if (lead > 0) {
+            const noteDur = Math.max(0.11, durSteps * stepSec);
+            const osc = this.ctx.createOscillator();
+            const overtone = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const overGain = this.ctx.createGain();
+
+            osc.type = 'triangle';
+            overtone.type = 'sine';
+
+            // Adorable tiny upward vocal scoop ("우-와!")
+            osc.frequency.setValueAtTime(lead * 0.96, now);
+            osc.frequency.exponentialRampToValueAtTime(lead, now + 0.028);
+            overtone.frequency.setValueAtTime(lead * 2, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.08, now + 0.014);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + noteDur + 0.05);
+
+            overGain.gain.setValueAtTime(0.001, now);
+            overGain.gain.linearRampToValueAtTime(0.018, now + 0.014);
+            overGain.gain.exponentialRampToValueAtTime(0.001, now + noteDur * 0.7);
+
+            osc.connect(gain);
+            overtone.connect(overGain);
+            gain.connect(this.ctx.destination);
+            overGain.connect(this.ctx.destination);
+
+            osc.start(now);
+            overtone.start(now);
+            osc.stop(now + noteDur + 0.07);
+            overtone.stop(now + noteDur + 0.07);
+          }
+
+          // 2. Bouncy Oom-Pah Bass
+          if (bass > 0) {
+            const bOsc = this.ctx.createOscillator();
+            const bGain = this.ctx.createGain();
+            bOsc.type = 'sine';
+            bOsc.frequency.setValueAtTime(bass, now);
+            bGain.gain.setValueAtTime(0.001, now);
+            bGain.gain.linearRampToValueAtTime(0.065, now + 0.01);
+            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            bOsc.connect(bGain);
+            bGain.connect(this.ctx.destination);
+            bOsc.start(now);
+            bOsc.stop(now + 0.18);
+          }
+
+          // 3. Sparkling Toy Glockenspiel Bell
+          if (bell > 0) {
+            const bellOsc = this.ctx.createOscillator();
+            const bellGain = this.ctx.createGain();
+            bellOsc.type = 'sine';
+            bellOsc.frequency.setValueAtTime(bell, now);
+            bellGain.gain.setValueAtTime(0.001, now);
+            bellGain.gain.linearRampToValueAtTime(0.026, now + 0.008);
+            bellGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            bellOsc.connect(bellGain);
+            bellGain.connect(this.ctx.destination);
+            bellOsc.start(now);
+            bellOsc.stop(now + 0.24);
+          }
+
+          // 4. Cute Soft Percussion (Kick on beat / Toy Shaker on off-beat)
+          if (drum === 'k') {
+            const kOsc = this.ctx.createOscillator();
+            const kGain = this.ctx.createGain();
+            kOsc.type = 'sine';
+            kOsc.frequency.setValueAtTime(140, now);
+            kOsc.frequency.exponentialRampToValueAtTime(52, now + 0.08);
+            kGain.gain.setValueAtTime(0.07, now);
+            kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            kOsc.connect(kGain);
+            kGain.connect(this.ctx.destination);
+            kOsc.start(now);
+            kOsc.stop(now + 0.1);
+          } else if (drum === 's') {
+            const sOsc = this.ctx.createOscillator();
+            const sGain = this.ctx.createGain();
+            sOsc.type = 'triangle';
+            sOsc.frequency.setValueAtTime(1450, now);
+            sOsc.frequency.exponentialRampToValueAtTime(620, now + 0.04);
+            sGain.gain.setValueAtTime(0.022, now);
+            sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+            sOsc.connect(sGain);
+            sGain.connect(this.ctx.destination);
+            sOsc.start(now);
+            sOsc.stop(now + 0.05);
+          }
+        }
+        this.timerId = setTimeout(() => this.scheduleNextNote(), 115);
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      startBgm() {
+        try {
+          this.initContext();
+          if (this.isPlaying) return;
+          this.isPlaying = true;
+          this.scheduleNextNote();
+        } catch (e) {
+          console.warn('Audio init deferred:', e);
+        }
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        return !this.isMuted;
+      }
+
+      scheduleNextNote() {
+        if (!this.isPlaying) return;
+        const step = this.melody[this.stepIndex % this.melody.length];
+        this.stepIndex++;
+
+        if (!this.isMuted && this.ctx) {
+          const now = this.ctx.currentTime;
+          if (step.n > 0) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(step.n, now);
+            osc.frequency.exponentialRampToValueAtTime(step.n * 1.015, now + 0.02);
+            osc.frequency.exponentialRampToValueAtTime(step.n, now + 0.06);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.075, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + step.d + 0.08);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + step.d + 0.1);
+          }
+
+          if (step.b > 0) {
+            const bassOsc = this.ctx.createOscillator();
+            const bassGain = this.ctx.createGain();
+            bassOsc.type = 'sine';
+            bassOsc.frequency.setValueAtTime(step.b * 0.5, now);
+
+            bassGain.gain.setValueAtTime(0.001, now);
+            bassGain.gain.linearRampToValueAtTime(0.055, now + 0.01);
+            bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+            bassOsc.connect(bassGain);
+            bassGain.connect(this.ctx.destination);
+            bassOsc.start(now);
+            bassOsc.stop(now + 0.18);
+          }
+        }
+        this.timerId = setTimeout(() => this.scheduleNextNote(), 215);
+      }
+
+      playSfx(type) {
+        if (this.isMuted) return;
+        try {
+          this.initContext();
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(640, now + 0.14);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.17);
+          } else if (type === 'pickup') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(783.99, now + 0.06);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          } else if (type === 'shake' || type === 'chop') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(type === 'chop' ? 150 : 180, now);
+            osc.frequency.linearRampToValueAtTime(95, now + 0.09);
+            osc.frequency.linearRampToValueAtTime(200, now + 0.16);
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          } else if (type === 'eat' || type === 'heart') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(739.99, now + 0.07);
+            osc.frequency.setValueAtTime(880.00, now + 0.14);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.32);
+          } else if (type === 'coin' || type === 'build') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(659.25, now);
+            osc.frequency.setValueAtTime(987.77, now + 0.07);
+            osc.frequency.setValueAtTime(1318.51, now + 0.15);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+            osc.start(now);
+            osc.stop(now + 0.34);
+          } else if (type === 'error') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(210, now);
+            osc.frequency.linearRampToValueAtTime(150, now + 0.16);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          }
+        } catch (e) {}
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 2. REAL-TIME CLOCK, SEASON & LIVE WEATHER MANAGER
+     * ============================================================================
+     */
+    class RealEnvironmentManager {
+      constructor() {
+        this.now = new Date();
+        this.season = 'spring';
+        this.seasonLabel = '🌸 봄';
+        this.weatherType = 'clear';
+        this.weatherLabel = '☀️ 맑음';
+        this.temperature = null;
+
+        this.updateClockAndSeason();
+        setInterval(() => this.updateClockAndSeason(), 1000);
+        this.syncRealWeather();
+        setInterval(() => this.syncRealWeather(), 15 * 60 * 1000);
+      }
+
+      updateClockAndSeason() {
+        this.now = new Date();
+        const year = this.now.getFullYear();
+        const month = this.now.getMonth() + 1;
+        const day = String(this.now.getDate()).padStart(2, '0');
+        const weekDays = ['일', '월', '화', '수', '목', '금', '토'];
+        const dow = weekDays[this.now.getDay()];
+
+        const hh = String(this.now.getHours()).padStart(2, '0');
+        const mm = String(this.now.getMinutes()).padStart(2, '0');
+        const ss = String(this.now.getSeconds()).padStart(2, '0');
+
+        if (month >= 3 && month <= 5) {
+          this.season = 'spring';
+          this.seasonLabel = '🌸 봄';
+        } else if (month >= 6 && month <= 8) {
+          this.season = 'summer';
+          this.seasonLabel = '🌿 여름';
+        } else if (month >= 9 && month <= 11) {
+          this.season = 'autumn';
+          this.seasonLabel = '🍁 가을';
+        } else {
+          this.season = 'winter';
+          this.seasonLabel = '❄️ 겨울';
+        }
+
+        const dateEl = document.getElementById('hudRealDate');
+        const clockEl = document.getElementById('hudRealClock');
+        const seasonEl = document.getElementById('hudSeason');
+        if (dateEl) dateEl.textContent = `${year}.${String(month).padStart(2, '0')}.${day} (${dow})`;
+        if (clockEl) clockEl.textContent = `${hh}:${mm}:${ss}`;
+        if (seasonEl) seasonEl.textContent = this.seasonLabel;
+      }
+
+      async syncRealWeather() {
+        const fetchWeatherAt = async (lat, lon) => {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Weather API error');
+          const data = await res.json();
+          if (data && data.current) {
+            this.applyWeatherCode(data.current.weather_code, data.current.temperature_2m);
+          }
+        };
+
+        if ('geolocation' in navigator) {
+          navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+              try { await fetchWeatherAt(pos.coords.latitude, pos.coords.longitude); }
+              catch (e) { this.applyFallbackWeather(); }
+            },
+            async () => {
+              try { await fetchWeatherAt(35.8714, 128.6014); }
+              catch (e) { this.applyFallbackWeather(); }
+            },
+            { timeout: 4000 }
+          );
+        } else {
+          try { await fetchWeatherAt(35.8714, 128.6014); }
+          catch (e) { this.applyFallbackWeather(); }
+        }
+      }
+
+      applyWeatherCode(code, temp) {
+        this.temperature = Math.round(temp);
+        const tempStr = this.temperature !== null ? ` (${this.temperature}°C)` : '';
+
+        if (code === 0 || code === 1) {
+          this.weatherType = 'clear';
+          this.weatherLabel = `☀️ 맑음${tempStr}`;
+        } else if (code === 2 || code === 3) {
+          this.weatherType = 'cloudy';
+          this.weatherLabel = `⛅ 구름 조금${tempStr}`;
+        } else if (code >= 45 && code <= 48) {
+          this.weatherType = 'fog';
+          this.weatherLabel = `🌫️ 안개${tempStr}`;
+        } else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) {
+          this.weatherType = 'rain';
+          this.weatherLabel = `🌧️ 비 내림${tempStr}`;
+        } else if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) {
+          this.weatherType = 'snow';
+          this.weatherLabel = `🌨️ 눈 내림${tempStr}`;
+        } else {
+          this.weatherType = 'clear';
+          this.weatherLabel = `🌤️ 화창함${tempStr}`;
+        }
+
+        const weatherEl = document.getElementById('hudWeather');
+        if (weatherEl) weatherEl.textContent = this.weatherLabel;
+      }
+
+      applyFallbackWeather() {
+        this.weatherType = 'clear';
+        this.weatherLabel = '☀️ 맑음';
+        const weatherEl = document.getElementById('hudWeather');
+        if (weatherEl) weatherEl.textContent = this.weatherLabel;
+      }
+
+      getDaylightOverlay() {
+        const hour = this.now.getHours() + this.now.getMinutes() / 60;
+        if (hour >= 6 && hour < 8) return { color: 'rgba(255, 210, 170, 0.14)', isNight: false };
+        if (hour >= 8 && hour < 16.5) return { color: 'rgba(255, 255, 255, 0)', isNight: false };
+        if (hour >= 16.5 && hour < 19) return { color: 'rgba(251, 146, 60, 0.24)', isNight: false };
+        if (hour >= 19 && hour < 21) return { color: 'rgba(49, 46, 129, 0.34)', isNight: true };
+        return { color: 'rgba(15, 23, 42, 0.48)', isNight: true };
+      }
+
+      getSeasonPalette() {
+        switch (this.season) {
+          case 'spring':
+            return {
+              grassMain: '#9ae68c',
+              grassPatch: '#86efac',
+              treeOuter: '#f9a8d4',
+              treeInner: '#fbcfe8',
+              flowerColors: ['#ffffff', '#fde047', '#f472b6']
+            };
+          case 'summer':
+            return {
+              grassMain: '#5cd670',
+              grassPatch: '#4ade80',
+              treeOuter: '#22c55e',
+              treeInner: '#4ade80',
+              flowerColors: ['#fef08a', '#fb7185', '#38bdf8']
+            };
+          case 'autumn':
+            return {
+              grassMain: '#d4b86a',
+              grassPatch: '#e2c578',
+              treeOuter: '#ea580c',
+              treeInner: '#f59e0b',
+              flowerColors: ['#fef3c7', '#fb923c', '#f87171']
+            };
+          case 'winter':
+          default:
+            return {
+              grassMain: '#e2f1f8',
+              grassPatch: '#f1f5f9',
+              treeOuter: '#7dd3fc',
+              treeInner: '#e0f2fe',
+              flowerColors: ['#bae6fd', '#ffffff', '#fde68a']
+            };
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. FREEHAND CHARACTER DECORATION STUDIO
+     * ============================================================================
+     */
+    class CharacterDecorationStudio {
+      constructor(onConfirmCallback) {
+        this.onConfirmCallback = onConfirmCallback;
+        this.drawCanvas = document.getElementById('drawCanvas');
+        this.ctx = this.drawCanvas.getContext('2d');
+        this.guideCanvas = document.getElementById('guideCanvas');
+        this.guideCtx = this.guideCanvas.getContext('2d');
+        this.previewCanvas = document.getElementById('previewMiniCanvas');
+        this.previewCtx = this.previewCanvas.getContext('2d');
+
+        this.isDrawing = false;
+        this.currentColor = '#3b2f2f';
+        this.brushSize = 4;
+        this.isEraser = false;
+        this.showGuide = true;
+        this.history = [];
+
+        this.characterSprite = document.createElement('canvas');
+        this.characterSprite.width = 256;
+        this.characterSprite.height = 256;
+
+        this.initPalette();
+        this.drawHelperGuide();
+        this.bindEvents();
+        this.startPreviewLoop();
+      }
+
+      initPalette() {
+        const colors = [
+          '#3b2f2f', '#ffffff', '#fef3c7', '#fbcfe8', '#f472b6', '#ef4444', '#fb923c',
+          '#facc15', '#4ade80', '#38bdf8', '#818cf8', '#a855f7', '#92400e', '#94a3b8'
+        ];
+        const container = document.getElementById('colorPalette');
+        container.innerHTML = '';
+        colors.forEach((hex, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 shadow-xs transition transform hover:scale-110 cursor-pointer';
+          btn.style.backgroundColor = hex;
+          btn.style.borderColor = idx === 0 ? '#f97316' : '#cbd5e1';
+          btn.addEventListener('click', () => {
+            this.isEraser = false;
+            this.currentColor = hex;
+            document.getElementById('eraserBtn').classList.remove('border-orange-400', 'bg-orange-100');
+            Array.from(container.children).forEach(c => c.style.borderColor = '#cbd5e1');
+            btn.style.borderColor = '#f97316';
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      drawHelperGuide() {
+        const g = this.guideCtx;
+        g.clearRect(0, 0, 256, 256);
+        if (!this.showGuide) return;
+        g.save();
+        g.strokeStyle = 'rgba(249, 115, 22, 0.28)';
+        g.lineWidth = 2;
+        g.setLineDash([6, 5]);
+        g.beginPath();
+        g.ellipse(128, 96, 54, 48, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.beginPath();
+        g.roundRect(88, 146, 80, 68, 28);
+        g.stroke();
+        g.beginPath();
+        g.ellipse(106, 222, 16, 10, 0, 0, Math.PI * 2);
+        g.ellipse(150, 222, 16, 10, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+
+      saveHistory() {
+        if (this.history.length > 20) this.history.shift();
+        this.history.push(this.ctx.getImageData(0, 0, 256, 256));
+      }
+
+      getCanvasCoords(e) {
+        const rect = this.drawCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * 256,
+          y: ((clientY - rect.top) / rect.height) * 256
+        };
+      }
+
+      startStroke(e) {
+        e.preventDefault();
+        this.saveHistory();
+        this.isDrawing = true;
+        document.getElementById('drawWarningText').classList.add('hidden');
+        const { x, y } = this.getCanvasCoords(e);
+        this.ctx.lineCap = 'round';
+        this.ctx.lineJoin = 'round';
+        this.ctx.lineWidth = this.brushSize;
+        this.ctx.globalCompositeOperation = this.isEraser ? 'destination-out' : 'source-over';
+        this.ctx.strokeStyle = this.currentColor;
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, y);
+        this.ctx.lineTo(x + 0.1, y + 0.1);
+        this.ctx.stroke();
+      }
+
+      moveStroke(e) {
+        if (!this.isDrawing) return;
+        e.preventDefault();
+        const { x, y } = this.getCanvasCoords(e);
+        this.ctx.lineTo(x, y);
+        this.ctx.stroke();
+      }
+
+      endStroke() {
+        if (!this.isDrawing) return;
+        this.isDrawing = false;
+        this.ctx.closePath();
+      }
+
+      bindEvents() {
+        this.drawCanvas.addEventListener('mousedown', (e) => this.startStroke(e));
+        window.addEventListener('mousemove', (e) => this.moveStroke(e));
+        window.addEventListener('mouseup', () => this.endStroke());
+
+        this.drawCanvas.addEventListener('touchstart', (e) => this.startStroke(e), { passive: false });
+        this.drawCanvas.addEventListener('touchmove', (e) => this.moveStroke(e), { passive: false });
+        this.drawCanvas.addEventListener('touchend', () => this.endStroke());
+
+        document.getElementById('customColorPicker').addEventListener('input', (e) => {
+          this.isEraser = false;
+          this.currentColor = e.target.value;
+          document.getElementById('eraserBtn').classList.remove('border-orange-400', 'bg-orange-100');
+        });
+
+        document.querySelectorAll('.brush-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.isEraser = false;
+            this.brushSize = Number(btn.dataset.size);
+            document.querySelectorAll('.brush-btn').forEach(b => {
+              b.classList.remove('border-orange-400', 'bg-orange-100');
+              b.classList.add('border-amber-200', 'bg-amber-50');
+            });
+            document.getElementById('eraserBtn').classList.remove('border-orange-400', 'bg-orange-100');
+            btn.classList.remove('border-amber-200', 'bg-amber-50');
+            btn.classList.add('border-orange-400', 'bg-orange-100');
+          });
+        });
+
+        document.getElementById('eraserBtn').addEventListener('click', (e) => {
+          this.isEraser = true;
+          this.brushSize = 14;
+          e.currentTarget.classList.add('border-orange-400', 'bg-orange-100');
+        });
+
+        document.getElementById('undoDrawBtn').addEventListener('click', () => {
+          if (this.history.length > 0) {
+            this.ctx.putImageData(this.history.pop(), 0, 0);
+          }
+        });
+
+        document.getElementById('clearDrawBtn').addEventListener('click', () => {
+          this.saveHistory();
+          this.ctx.clearRect(0, 0, 256, 256);
+        });
+
+        document.getElementById('toggleGuideBtn').addEventListener('click', (e) => {
+          this.showGuide = !this.showGuide;
+          e.currentTarget.textContent = `👤 가이드 선: ${this.showGuide ? '켜짐' : '꺼짐'}`;
+          this.drawHelperGuide();
+        });
+
+        document.getElementById('decorationConfirmBtn').addEventListener('click', () => {
+          if (!this.isCanvasNonEmpty()) {
+            document.getElementById('drawWarningText').classList.remove('hidden');
+            return;
+          }
+          const sCtx = this.characterSprite.getContext('2d');
+          sCtx.clearRect(0, 0, 256, 256);
+          sCtx.drawImage(this.drawCanvas, 0, 0);
+          this.onConfirmCallback(this.characterSprite);
+        });
+      }
+
+      isCanvasNonEmpty() {
+        const pixels = this.ctx.getImageData(0, 0, 256, 256).data;
+        for (let i = 3; i < pixels.length; i += 16) {
+          if (pixels[i] > 10) return true;
+        }
+        return false;
+      }
+
+      startPreviewLoop() {
+        const renderMini = (t) => {
+          const p = this.previewCtx;
+          p.clearRect(0, 0, 72, 72);
+          const bounce = Math.abs(Math.sin(t * 0.006)) * 4;
+          p.fillStyle = 'rgba(0, 0, 0, 0.14)';
+          p.beginPath();
+          p.ellipse(36, 63, 16 - bounce * 0.5, 4, 0, 0, Math.PI * 2);
+          p.fill();
+          p.drawImage(this.drawCanvas, 10, 6 - bounce, 52, 56);
+          requestAnimationFrame(renderMini);
+        };
+        requestAnimationFrame(renderMini);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 4. SHOP & ITEM CATALOG (Higher usefulness = higher S-Money price!)
+     * ============================================================================
+     */
+    const ITEM_CATALOG = {
+      apple:      { type: 'apple',      name: '달콤한 사과',    icon: '🍎', edible: true,  sellPrice: 20 },
+      berry:      { type: 'berry',      name: '반짝 열매',      icon: '🍒', edible: true,  sellPrice: 25 },
+      orange:     { type: 'orange',     name: '상큼한 귤',      icon: '🍊', edible: true,  sellPrice: 25 },
+      twig:       { type: 'twig',       name: '작은 나뭇가지',  icon: '🌿', edible: false, sellPrice: 10 },
+      flower:     { type: 'flower',     name: '향기로운 꽃',    icon: '🌷', edible: false, sellPrice: 18 },
+      wood:       { type: 'wood',       name: '통나무 목재',    icon: '🪵', edible: false, sellPrice: 35 },
+      fish:       { type: 'fish',       name: '연못 물고기',    icon: '🐟', edible: true,  sellPrice: 55 },
+      goldenFish: { type: 'goldenFish', name: '황금 잉어',      icon: '🐠', edible: true,  sellPrice: 95 }
+    };
+
+    const SHOP_CATALOG = {
+      flowerBag: {
+        id: 'flowerBag',
+        name: '꽃씨 물뿌리개',
+        icon: '🌼',
+        price: 40,
+        kind: 'tool',
+        desc: '빈 땅에 예쁜 꽃을 피워요 (꽃은 팔거나 꾸밀 수 있어요)',
+        hint: '🌼 꽃씨 물뿌리개 (빈 땅에서 E키로 꽃 심기)'
+      },
+      fishingRod: {
+        id: 'fishingRod',
+        name: '대나무 낚싯대',
+        icon: '🎣',
+        price: 80,
+        kind: 'tool',
+        desc: '연못 앞에서 비싼 물고기를 낚아 스머니를 벌어요!',
+        hint: '🎣 낚싯대 (연못 앞에서 E키로 낚시하기)'
+      },
+      axe: {
+        id: 'axe',
+        name: '튼튼한 도끼',
+        icon: '🪓',
+        price: 120,
+        kind: 'tool',
+        desc: '나무 앞에서 통나무 목재를 얻어요 (모닥불·집 건축 재료!)',
+        hint: '🪓 도끼 (나무 앞에서 E키로 통나무 목재 채집)'
+      },
+      campfireKit: {
+        id: 'campfireKit',
+        name: '따뜻한 모닥불',
+        icon: '🔥',
+        price: 150,
+        kind: 'placeable',
+        structureType: 'campfire',
+        radius: 36,
+        desc: '빈 땅에 모닥불을 지펴 밤을 따뜻하게 밝혀요! (목재 3개로도 제작 가능)',
+        hint: '🔥 모닥불 설치 (빈 땅에서 E키로 설치)'
+      },
+      lantern: {
+        id: 'lantern',
+        name: '황금 감성 랜턴',
+        icon: '🏮',
+        price: 180,
+        kind: 'placeable',
+        structureType: 'lantern',
+        radius: 28,
+        desc: '섬 곳곳에 설치해 밤을 아름답게 비추는 감성 조명이에요.',
+        hint: '🏮 랜턴 설치 (빈 땅에서 E키로 설치)'
+      },
+      tent: {
+        id: 'tent',
+        name: '아늑한 캠핑 텐트',
+        icon: '⛺',
+        price: 220,
+        kind: 'placeable',
+        structureType: 'tent',
+        radius: 56,
+        desc: '섬의 원하는 빈 공간에 나만의 아늑한 텐트를 설치해요!',
+        hint: '⛺ 텐트 설치 (넓은 빈 땅에서 E키로 설치)'
+      },
+      hammer: {
+        id: 'hammer',
+        name: '목수 망치',
+        icon: '🔨',
+        price: 300,
+        kind: 'tool',
+        desc: '통나무 목재 5개로 통나무 집(🏠)을 짓고, 목재 3개로 모닥불도 지펴요!',
+        hint: '🔨 목수 망치 (목재 5개: 집 짓기 / 목재 3개: 모닥불, E키)'
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 5. MAIN TOP-DOWN PEACEFUL ISLAND GAME ENGINE
+     * ============================================================================
+     */
+    class PeacefulIslandGame {
+      constructor(canvas, audioEngine, envManager) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.audio = audioEngine;
+        this.env = envManager;
+
+        // World dimensions
+        this.worldW = 2000;
+        this.worldH = 1500;
+        this.islandCenter = { x: 1000, y: 750 };
+        this.islandRadiusX = 820;
+        this.islandRadiusY = 580;
+
+        // Scenic Pond location
+        this.pond = { x: 1250, y: 860, rx: 145, ry: 95 };
+
+        // Game state
+        this.isStarted = false;
+        this.isPaused = false;
+        this.playerName = '여행자';
+        this.playerSprite = null;
+
+        // Economy & Inventory
+        this.smoney = 30; // Starting pocket change
+        this.woodCount = 0; // Timber gathered by Axe (also can be sold!)
+        this.pocket = [];
+        this.maxPocket = 6;
+
+        // Tools & Placeables owned: { id -> count } (tools stay at 1, placeables decrement on place)
+        this.ownedTools = {};
+        this.equippedToolId = null;
+
+        // Player state
+        this.player = {
+          x: 960,
+          y: 780,
+          z: 0,
+          vz: 0,
+          speed: 245,
+          facing: 1,
+          dirX: 0,
+          dirY: 1,
+          walkPhase: 0,
+          heldItem: null
+        };
+
+        // Shop UI state
+        this.activeMerchant = null;
+        this.dismissedMerchantId = null;
+        this.shopTab = 'buy';
+
+        // Input state
+        this.keys = {};
+
+        // Entities
+        this.trees = [];
+        this.groundItems = [];
+        this.animals = [];
+        this.merchants = [];
+        this.structures = []; // Placed tents, campfires, lanterns, houses
+        this.decorFlowers = [];
+        this.pondFishes = [];
+        this.particles = [];
+        this.weatherParticles = [];
+        this.toastTimer = null;
+
+        this.initWorldEntities();
+        this.initWeatherParticles();
+        this.bindInputs();
+        this.renderPocketUI();
+        this.renderToolboxUI();
+        this.updateEconomyHUD();
+
+        this.handleResize();
+        window.addEventListener('resize', () => this.handleResize());
+
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      handleResize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      initWorldEntities() {
+        // Trees
+        const treeCoords = [
+          { x: 620, y: 530, fruit: 'apple' },
+          { x: 820, y: 450, fruit: 'berry' },
+          { x: 1120, y: 440, fruit: 'orange' },
+          { x: 1410, y: 540, fruit: 'apple' },
+          { x: 520, y: 800, fruit: 'berry' },
+          { x: 730, y: 1020, fruit: 'orange' },
+          { x: 1020, y: 1090, fruit: 'apple' },
+          { x: 1490, y: 1010, fruit: 'berry' },
+          { x: 1550, y: 720, fruit: 'apple' },
+          { x: 830, y: 670, fruit: 'berry' }
+        ];
+
+        this.trees = treeCoords.map((tc, idx) => ({
+          id: idx,
+          x: tc.x,
+          y: tc.y,
+          fruitType: tc.fruit,
+          fruitsRemaining: 3,
+          woodRemaining: 3,
+          shakeTimer: 0,
+          regrowTimer: 0
+        }));
+
+        // Scattered Merchants around the island!
+        this.merchants = [
+          {
+            id: 'merchant_tools',
+            name: '도구 상인 너굴이',
+            subtitle: '도끼·망치·물뿌리개 등 만능 도구 판매!',
+            emoji: '🦝',
+            canopyColor: '#fb923c',
+            x: 720,
+            y: 740,
+            stock: ['flowerBag', 'fishingRod', 'axe', 'hammer']
+          },
+          {
+            id: 'merchant_camp',
+            name: '캠핑 상인 수달이',
+            subtitle: '텐트·모닥불·감성 랜턴으로 섬을 꾸며요!',
+            emoji: '🦦',
+            canopyColor: '#38bdf8',
+            x: 1240,
+            y: 590,
+            stock: ['campfireKit', 'lantern', 'tent', 'hammer']
+          },
+          {
+            id: 'merchant_pond',
+            name: '연못 상인 펭구',
+            subtitle: '낚싯대와 모닥불, 열매·물고기 매입 환영!',
+            emoji: '🐧',
+            canopyColor: '#34d399',
+            x: 1110,
+            y: 960,
+            stock: ['fishingRod', 'flowerBag', 'campfireKit', 'tent']
+          }
+        ];
+
+        // Initial scattered ground items
+        this.spawnGroundItem('apple', 910, 820, 0);
+        this.spawnGroundItem('berry', 1045, 745, 0);
+        this.spawnGroundItem('twig', 870, 860, 0);
+
+        // Decorative wildflowers
+        for (let i = 0; i < 55; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = Math.sqrt(Math.random()) * 0.8;
+          const fx = this.islandCenter.x + Math.cos(angle) * this.islandRadiusX * dist;
+          const fy = this.islandCenter.y + Math.sin(angle) * this.islandRadiusY * dist;
+          if (!this.isInsidePond(fx, fy, 28)) {
+            this.decorFlowers.push({ x: fx, y: fy, colorIdx: i % 3, size: 4 + (i % 3) });
+          }
+        }
+
+        // Pond fishes
+        for (let i = 0; i < 4; i++) {
+          this.pondFishes.push({
+            angle: (i * Math.PI) / 2,
+            radiusX: 45 + i * 18,
+            radiusY: 28 + i * 10,
+            speed: 0.45 + i * 0.08
+          });
+        }
+
+        // Cute Island Animals
+        this.animals = [
+          { name: '하양이', species: 'bunny', color: '#ffffff', accent: '#fbcfe8', x: 1040, y: 820, vx: 0, vy: 0, z: 0, vz: 0, aiTimer: 1.5, state: 'idle', hearts: 0, emote: '' },
+          { name: '삐약이', species: 'chick', color: '#fef08a', accent: '#fb923c', x: 890, y: 720, vx: 0, vy: 0, z: 0, vz: 0, aiTimer: 2.0, state: 'wander', hearts: 0, emote: '' },
+          { name: '치즈',   species: 'cat',   color: '#fed7aa', accent: '#9a3412', x: 1150, y: 670, vx: 0, vy: 0, z: 0, vz: 0, aiTimer: 2.5, state: 'idle', hearts: 0, emote: '' },
+          { name: '몽실이', species: 'puppy', color: '#f8fafc', accent: '#cbd5e1', x: 780, y: 890, vx: 0, vy: 0, z: 0, vz: 0, aiTimer: 1.8, state: 'wander', hearts: 0, emote: '' }
+        ];
+      }
+
+      initWeatherParticles() {
+        this.weatherParticles = [];
+        for (let i = 0; i < 110; i++) {
+          this.weatherParticles.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            speed: 220 + Math.random() * 240,
+            drift: -20 + Math.random() * 40,
+            size: 2 + Math.random() * 3
+          });
+        }
+      }
+
+      spawnGroundItem(type, x, y, bounceZ = 25) {
+        const info = ITEM_CATALOG[type] || ITEM_CATALOG.apple;
+        this.groundItems.push({
+          ...info,
+          x,
+          y,
+          z: bounceZ,
+          vz: bounceZ > 0 ? 140 : 0,
+          bobOffset: Math.random() * Math.PI * 2
+        });
+      }
+
+      isInsideIsland(x, y, margin = 35) {
+        const dx = (x - this.islandCenter.x) / (this.islandRadiusX - margin);
+        const dy = (y - this.islandCenter.y) / (this.islandRadiusY - margin);
+        return dx * dx + dy * dy <= 1.0;
+      }
+
+      isInsidePond(x, y, margin = 0) {
+        const dx = (x - this.pond.x) / (this.pond.rx + margin);
+        const dy = (y - this.pond.y) / (this.pond.ry + margin);
+        return dx * dx + dy * dy <= 1.0;
+      }
+
+      showToast(message) {
+        const el = document.getElementById('toastBanner');
+        el.textContent = message;
+        el.classList.remove('hidden');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      updateEconomyHUD() {
+        document.getElementById('hudSmoney').textContent = this.smoney;
+        document.getElementById('hudWoodCount').textContent = `🪵 목재 ${this.woodCount}개`;
+        if (this.activeMerchant) {
+          this.renderShopContent();
+        }
+      }
+
+      bindInputs() {
+        window.addEventListener('keydown', (e) => {
+          if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+          this.keys[e.code] = true;
+          if (!this.isStarted || this.isPaused) return;
+
+          if (e.code === 'Space') {
+            e.preventDefault();
+            this.triggerJump();
+          } else if (e.code === 'KeyJ') {
+            e.preventDefault();
+            this.triggerInteractJ();
+          } else if (e.code === 'KeyE') {
+            e.preventDefault();
+            this.triggerUseEquippedTool();
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          this.keys[e.code] = false;
+        });
+
+        // Mobile touch controls
+        document.querySelectorAll('.mobile-key').forEach((btn) => {
+          const code = btn.dataset.key;
+          const setKey = (val) => (e) => {
+            e.preventDefault();
+            this.keys[code] = val;
+          };
+          btn.addEventListener('touchstart', setKey(true), { passive: false });
+          btn.addEventListener('touchend', setKey(false));
+          btn.addEventListener('mousedown', setKey(true));
+          btn.addEventListener('mouseup', setKey(false));
+        });
+
+        document.getElementById('mobileSpaceBtn').addEventListener('click', () => this.triggerJump());
+        document.getElementById('mobileJBtn').addEventListener('click', () => this.triggerInteractJ());
+        document.getElementById('mobileEBtn').addEventListener('click', () => this.triggerUseEquippedTool());
+
+        // Held Item Sidebar Actions
+        document.getElementById('actionEatBtn').addEventListener('click', () => this.handleEatHeldItem());
+        document.getElementById('actionDropBtn').addEventListener('click', () => this.handleDropHeldItem());
+        document.getElementById('actionPocketBtn').addEventListener('click', () => this.handleStoreHeldItem());
+        document.getElementById('actionFeedBtn').addEventListener('click', () => this.handleFeedAnimal());
+
+        // Equipped Tool Banner buttons
+        document.getElementById('useToolBtn').addEventListener('click', () => this.triggerUseEquippedTool());
+        document.getElementById('unequipToolBtn').addEventListener('click', () => this.equipTool(null));
+
+        // Merchant Shop UI controls
+        document.getElementById('closeShopBtn').addEventListener('click', () => {
+          if (this.activeMerchant) {
+            this.dismissedMerchantId = this.activeMerchant.id;
+          }
+          document.getElementById('merchantShopPanel').classList.add('hidden');
+        });
+
+        document.getElementById('shopTabBuy').addEventListener('click', () => {
+          this.shopTab = 'buy';
+          this.renderShopContent();
+        });
+
+        document.getElementById('shopTabSell').addEventListener('click', () => {
+          this.shopTab = 'sell';
+          this.renderShopContent();
+        });
+
+        document.getElementById('sellHeldBtn').addEventListener('click', () => this.sellHeldItem());
+        document.getElementById('sellAllPocketBtn').addEventListener('click', () => this.sellAllPocketItems());
+      }
+
+      triggerJump() {
+        if (this.player.z <= 1) {
+          this.player.vz = 320;
+          this.audio.playSfx('jump');
+          this.spawnParticles(this.player.x, this.player.y + 18, '#ffffff', 5);
+        }
+      }
+
+      /**
+       * J Key: Pick up item on the ground OR shake nearby tree
+       */
+      triggerInteractJ() {
+        let nearestItemIdx = -1;
+        let minItemDist = 68;
+        this.groundItems.forEach((item, idx) => {
+          const d = Math.hypot(item.x - this.player.x, item.y - this.player.y);
+          if (d < minItemDist) {
+            minItemDist = d;
+            nearestItemIdx = idx;
+          }
+        });
+
+        if (nearestItemIdx !== -1) {
+          const picked = this.groundItems[nearestItemIdx];
+          // Timber logs go straight to wood counter OR pocket
+          if (picked.type === 'wood') {
+            this.groundItems.splice(nearestItemIdx, 1);
+            this.woodCount++;
+            this.audio.playSfx('pickup');
+            this.updateEconomyHUD();
+            this.showToast(`🪵 통나무 목재를 주웠어요! (보유 목재: ${this.woodCount}개)`);
+            return;
+          }
+
+          if (this.player.heldItem) {
+            if (this.pocket.length < this.maxPocket) {
+              this.pocket.push(this.player.heldItem);
+              this.renderPocketUI();
+            } else {
+              this.spawnGroundItem(this.player.heldItem.type, this.player.x, this.player.y + 12, 12);
+            }
+          }
+          this.groundItems.splice(nearestItemIdx, 1);
+          this.player.heldItem = { ...ITEM_CATALOG[picked.type] };
+          this.audio.playSfx('pickup');
+          this.updateHeldItemSidebar();
+          this.showToast(`${picked.icon} ${picked.name}을(를) 손에 잡았어요!`);
+          return;
+        }
+
+        // Check nearby tree to shake
+        const nearTree = this.findNearestTree(105);
+        if (nearTree) {
+          nearTree.shakeTimer = 0.45;
+          this.audio.playSfx('shake');
+          this.spawnParticles(nearTree.x, nearTree.y - 60, '#86efac', 8);
+
+          if (nearTree.fruitsRemaining > 0) {
+            nearTree.fruitsRemaining--;
+            const dropType = Math.random() < 0.25 ? 'twig' : nearTree.fruitType;
+            const angle = Math.random() * Math.PI * 2;
+            const dropX = nearTree.x + Math.cos(angle) * (45 + Math.random() * 25);
+            const dropY = nearTree.y + 16 + Math.sin(angle) * 20;
+            this.spawnGroundItem(dropType, dropX, dropY, 65);
+            this.showToast(`🌳 나무를 흔들어 ${ITEM_CATALOG[dropType].icon} ${ITEM_CATALOG[dropType].name}이(가) 떨어졌어요!`);
+          } else {
+            this.showToast('🌳 열매가 다 떨어졌어요. 잠시 뒤 다시 자라날 거예요!');
+          }
+          return;
+        }
+
+        this.showToast('근처에 줍거나 흔들 나무가 없어요! 나무나 바닥 물건에 가까이 가보세요.');
+      }
+
+      findNearestTree(maxDist) {
+        let best = null;
+        let bestD = maxDist;
+        for (const tree of this.trees) {
+          const d = Math.hypot(tree.x - this.player.x, tree.y - this.player.y);
+          if (d < bestD) {
+            bestD = d;
+            best = tree;
+          }
+        }
+        return best;
+      }
+
+      /**
+       * ============================================================================
+       * PLACEMENT VALIDATION (Blocks Trees, Animals, Pond, Merchants, Structures, Ocean)
+       * ============================================================================
+       */
+      getPlacementSpot() {
+        return {
+          x: this.player.x + this.player.dirX * 66,
+          y: this.player.y + this.player.dirY * 56
+        };
+      }
+
+      validatePlacement(x, y, radius) {
+        // 1. Must stay well inside the island
+        if (!this.isInsideIsland(x, y, radius + 35)) {
+          return { ok: false, reason: '⚠️ 섬 바깥(바다 근처)에는 설치할 수 없어요!' };
+        }
+        // 2. Not on or right next to the pond
+        if (this.isInsidePond(x, y, radius + 16)) {
+          return { ok: false, reason: '⚠️ 연못 위에는 설치할 수 없어요!' };
+        }
+        // 3. Not near any tree
+        for (const t of this.trees) {
+          if (Math.hypot(x - t.x, y - t.y) < radius + 58) {
+            return { ok: false, reason: '⚠️ 나무가 너무 가까워서 여기에는 지을 수 없어요!' };
+          }
+        }
+        // 4. Not on top of or right next to any animal
+        for (const a of this.animals) {
+          if (Math.hypot(x - a.x, y - a.y) < radius + 42) {
+            return { ok: false, reason: `⚠️ 귀여운 ${a.name} 위에는 설치할 수 없어요!` };
+          }
+        }
+        // 5. Not blocking any merchant stall
+        for (const m of this.merchants) {
+          if (Math.hypot(x - m.x, y - m.y) < radius + 75) {
+            return { ok: false, reason: '⚠️ 상인 가판대 앞에는 설치할 수 없어요!' };
+          }
+        }
+        // 6. Not overlapping another placed structure
+        for (const s of this.structures) {
+          if (Math.hypot(x - s.x, y - s.y) < radius + s.radius + 14) {
+            return { ok: false, reason: '⚠️ 이미 다른 시설물이 있어서 겹쳐 지을 수 없어요!' };
+          }
+        }
+        return { ok: true, reason: '' };
+      }
+
+      /**
+       * Equip a tool or placeable from Toolbox
+       */
+      equipTool(toolId) {
+        if (!toolId || !this.ownedTools[toolId]) {
+          this.equippedToolId = null;
+        } else {
+          this.equippedToolId = this.equippedToolId === toolId ? null : toolId;
+        }
+        this.renderToolboxUI();
+      }
+
+      /**
+       * E Key / Use Button: Executes equipped tool or places structure
+       */
+      triggerUseEquippedTool() {
+        if (!this.equippedToolId || !this.ownedTools[this.equippedToolId]) {
+          this.showToast('🧰 아래 도구함에서 사용할 도구를 먼저 선택해주세요!');
+          return;
+        }
+
+        const item = SHOP_CATALOG[this.equippedToolId];
+        if (!item) return;
+
+        // 1) AXE: Chop near a tree to harvest timber wood!
+        if (item.id === 'axe') {
+          const nearTree = this.findNearestTree(105);
+          if (!nearTree) {
+            this.audio.playSfx('error');
+            this.showToast('🪓 도끼는 나무 앞에서 사용해야 통나무 목재를 얻을 수 있어요!');
+            return;
+          }
+          nearTree.shakeTimer = 0.45;
+          this.audio.playSfx('chop');
+          this.spawnParticles(nearTree.x, nearTree.y - 25, '#d97706', 10);
+
+          if (nearTree.woodRemaining > 0) {
+            nearTree.woodRemaining--;
+            const angle = Math.random() * Math.PI * 2;
+            const dropX = nearTree.x + Math.cos(angle) * 52;
+            const dropY = nearTree.y + 20 + Math.sin(angle) * 18;
+            this.spawnGroundItem('wood', dropX, dropY, 45);
+            this.showToast('🪓 통나무 목재(🪵)가 떨어졌어요! J키로 주워 집이나 모닥불을 만들어보세요.');
+          } else {
+            this.showToast('🌳 이 나무는 잠시 쉬고 있어요. 다른 나무를 베거나 조금 기다려주세요!');
+          }
+          return;
+        }
+
+        // 2) FISHING ROD: Fish near the pond!
+        if (item.id === 'fishingRod') {
+          if (!this.isInsidePond(this.player.x, this.player.y, 75)) {
+            this.audio.playSfx('error');
+            this.showToast('🎣 낚싯대는 연못 근처에서 사용해주세요!');
+            return;
+          }
+          this.audio.playSfx('pickup');
+          this.spawnParticles(this.pond.x, this.pond.y, '#38bdf8', 12);
+          const isGolden = Math.random() < 0.25;
+          const fishType = isGolden ? 'goldenFish' : 'fish';
+          const fishInfo = ITEM_CATALOG[fishType];
+
+          if (this.pocket.length < this.maxPocket) {
+            this.pocket.push({ ...fishInfo });
+            this.renderPocketUI();
+            this.showToast(`🎣 월척! ${fishInfo.icon} ${fishInfo.name}을(를) 낚아 주머니에 넣었어요!`);
+          } else {
+            this.spawnGroundItem(fishType, this.player.x, this.player.y + 15, 35);
+            this.showToast(`🎣 ${fishInfo.icon} ${fishInfo.name}을(를) 낚았어요! 주머니가 가득 차 바닥에 놓였어요.`);
+          }
+          return;
+        }
+
+        // 3) FLOWER BAG: Plant a flower & optionally harvestable bloom
+        if (item.id === 'flowerBag') {
+          const spot = this.getPlacementSpot();
+          const check = this.validatePlacement(spot.x, spot.y, 18);
+          if (!check.ok) {
+            this.audio.playSfx('error');
+            this.showToast(check.reason);
+            return;
+          }
+          this.decorFlowers.push({ x: spot.x, y: spot.y, colorIdx: Math.floor(Math.random() * 3), size: 6 });
+          this.spawnGroundItem('flower', spot.x + 12, spot.y + 6, 20);
+          this.audio.playSfx('heart');
+          this.spawnParticles(spot.x, spot.y, '#f472b6', 10);
+          this.showToast('🌼 예쁜 꽃이 활짝 피었어요!');
+          return;
+        }
+
+        // 4) CARPENTER HAMMER: Build a House (5 wood) OR Campfire (3 wood) using harvested timber!
+        if (item.id === 'hammer') {
+          const spot = this.getPlacementSpot();
+          if (this.woodCount >= 5) {
+            const check = this.validatePlacement(spot.x, spot.y, 66);
+            if (!check.ok) {
+              this.audio.playSfx('error');
+              this.showToast(check.reason);
+              return;
+            }
+            this.woodCount -= 5;
+            this.structures.push({ type: 'house', x: spot.x, y: spot.y, radius: 66, builtAt: performance.now() });
+            this.audio.playSfx('build');
+            this.spawnParticles(spot.x, spot.y - 20, '#fde047', 18);
+            this.updateEconomyHUD();
+            this.showToast('🏠 통나무 목재 5개로 아늑한 나만의 통나무 집을 지었어요!');
+            return;
+          } else if (this.woodCount >= 3) {
+            const check = this.validatePlacement(spot.x, spot.y, 36);
+            if (!check.ok) {
+              this.audio.playSfx('error');
+              this.showToast(check.reason);
+              return;
+            }
+            this.woodCount -= 3;
+            this.structures.push({ type: 'campfire', x: spot.x, y: spot.y, radius: 36, builtAt: performance.now() });
+            this.audio.playSfx('build');
+            this.spawnParticles(spot.x, spot.y - 10, '#fb923c', 16);
+            this.updateEconomyHUD();
+            this.showToast('🔥 통나무 목재 3개로 따뜻한 모닥불을 지폈어요! (목재 5개면 집도 지을 수 있어요)');
+            return;
+          } else {
+            this.audio.playSfx('error');
+            this.showToast(`🔨 목재가 부족해요! 모닥불은 3개, 집은 5개 필요해요. (현재 목재: ${this.woodCount}개)`);
+            return;
+          }
+        }
+
+        // 5) PLACEABLE STRUCTURES (Tent, Campfire Kit, Lantern)
+        if (item.kind === 'placeable') {
+          const spot = this.getPlacementSpot();
+          const check = this.validatePlacement(spot.x, spot.y, item.radius);
+          if (!check.ok) {
+            this.audio.playSfx('error');
+            this.showToast(check.reason);
+            return;
+          }
+
+          this.structures.push({
+            type: item.structureType,
+            x: spot.x,
+            y: spot.y,
+            radius: item.radius,
+            builtAt: performance.now()
+          });
+
+          this.ownedTools[item.id]--;
+          if (this.ownedTools[item.id] <= 0) {
+            delete this.ownedTools[item.id];
+            this.equippedToolId = null;
+          }
+
+          this.audio.playSfx('build');
+          this.spawnParticles(spot.x, spot.y - 15, '#fbbf24', 16);
+          this.renderToolboxUI();
+          this.showToast(`${item.icon} ${item.name}을(를) 멋지게 설치했어요!`);
+        }
+      }
+
+      /**
+       * ============================================================================
+       * HELD ITEM SIDEBAR & POCKET ACTIONS
+       * ============================================================================
+       */
+      updateHeldItemSidebar() {
+        const sidebar = document.getElementById('heldItemSidebar');
+        if (!this.player.heldItem) {
+          sidebar.classList.add('hidden');
+          return;
+        }
+        sidebar.classList.remove('hidden');
+        document.getElementById('heldItemIcon').textContent = this.player.heldItem.icon;
+        document.getElementById('heldItemName').textContent = this.player.heldItem.name;
+        document.getElementById('heldItemPriceTag').textContent = `상인 판매가: ${this.player.heldItem.sellPrice} 스머니`;
+
+        const eatBtn = document.getElementById('actionEatBtn');
+        const feedBtn = document.getElementById('actionFeedBtn');
+        if (this.player.heldItem.edible) {
+          eatBtn.classList.remove('opacity-45', 'pointer-events-none');
+          feedBtn.classList.remove('opacity-45', 'pointer-events-none');
+        } else {
+          eatBtn.classList.add('opacity-45', 'pointer-events-none');
+          feedBtn.classList.add('opacity-45', 'pointer-events-none');
+        }
+        this.refreshNearbyAnimalHint();
+      }
+
+      findNearestAnimal(maxDist = 115) {
+        let best = null;
+        let bestD = maxDist;
+        for (const a of this.animals) {
+          const d = Math.hypot(a.x - this.player.x, a.y - this.player.y);
+          if (d < bestD) {
+            bestD = d;
+            best = a;
+          }
+        }
+        return best;
+      }
+
+      refreshNearbyAnimalHint() {
+        const hintEl = document.getElementById('nearbyAnimalHint');
+        if (!hintEl || !this.player.heldItem) return;
+        const nearAnimal = this.findNearestAnimal(120);
+        if (nearAnimal) {
+          hintEl.textContent = `🐾 ${nearAnimal.name}이(가) 가까이 있어요! 먹이를 줄 수 있어요.`;
+        } else {
+          hintEl.textContent = '동물 친구에게 가까이 가면 먹이를 줄 수 있어요.';
+        }
+      }
+
+      handleEatHeldItem() {
+        if (!this.player.heldItem || !this.player.heldItem.edible) return;
+        const item = this.player.heldItem;
+        this.player.heldItem = null;
+        this.audio.playSfx('eat');
+        this.spawnParticles(this.player.x, this.player.y - 35, '#fb7185', 10, '💖');
+        this.updateHeldItemSidebar();
+        this.showToast(`😋 ${item.icon} ${item.name}을(를) 맛있게 먹었어요!`);
+      }
+
+      handleFeedAnimal() {
+        if (!this.player.heldItem || !this.player.heldItem.edible) return;
+        const nearAnimal = this.findNearestAnimal(130);
+        if (!nearAnimal) {
+          this.showToast('🐾 근처에 동물이 없어요! 동물 친구에게 조금 더 가까이 다가가 보세요.');
+          return;
+        }
+        const item = this.player.heldItem;
+        this.player.heldItem = null;
+        nearAnimal.hearts++;
+        nearAnimal.vz = 230;
+        nearAnimal.emote = '💖';
+        setTimeout(() => { nearAnimal.emote = ''; }, 2400);
+
+        this.audio.playSfx('heart');
+        this.spawnParticles(nearAnimal.x, nearAnimal.y - 25, '#f43f5e', 10, '💖');
+        this.updateHeldItemSidebar();
+        this.showToast(`🐾 ${nearAnimal.name}에게 ${item.icon} ${item.name}을(를) 주었어요! (친밀도 ♥ ${nearAnimal.hearts})`);
+      }
+
+      handleStoreHeldItem() {
+        if (!this.player.heldItem) return;
+        if (this.pocket.length >= this.maxPocket) {
+          this.showToast('🎒 주머니가 가득 찼어요! 상인에게 팔거나 비워주세요.');
+          return;
+        }
+        this.pocket.push(this.player.heldItem);
+        const name = this.player.heldItem.name;
+        this.player.heldItem = null;
+        this.audio.playSfx('pickup');
+        this.updateHeldItemSidebar();
+        this.renderPocketUI();
+        if (this.activeMerchant) this.renderShopContent();
+        this.showToast(`🎒 ${name}을(를) 주머니에 넣었어요.`);
+      }
+
+      handleDropHeldItem() {
+        if (!this.player.heldItem) return;
+        const item = this.player.heldItem;
+        this.player.heldItem = null;
+        this.spawnGroundItem(item.type, this.player.x + this.player.facing * 26, this.player.y + 12, 20);
+        this.updateHeldItemSidebar();
+        this.showToast(`⬇️ ${item.icon} ${item.name}을(를) 바닥에 내려놓았어요.`);
+      }
+
+      renderPocketUI() {
+        const container = document.getElementById('pocketSlots');
+        container.innerHTML = '';
+        for (let i = 0; i < this.maxPocket; i++) {
+          const item = this.pocket[i];
+          const slot = document.createElement('button');
+          slot.type = 'button';
+          slot.className = 'w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 flex items-center justify-center text-lg sm:text-xl transition cursor-pointer ' +
+            (item ? 'bg-amber-50 border-amber-300 hover:bg-amber-100' : 'bg-gray-50/80 border-gray-200');
+          slot.textContent = item ? item.icon : '';
+          slot.title = item ? `${item.name} (클릭해서 꺼내기)` : '빈 주머니 칸';
+
+          if (item) {
+            slot.addEventListener('click', () => {
+              const prevHeld = this.player.heldItem;
+              this.player.heldItem = this.pocket.splice(i, 1)[0];
+              if (prevHeld) this.pocket.splice(i, 0, prevHeld);
+              this.audio.playSfx('pickup');
+              this.updateHeldItemSidebar();
+              this.renderPocketUI();
+              if (this.activeMerchant) this.renderShopContent();
+            });
+          }
+          container.appendChild(slot);
+        }
+      }
+
+      renderToolboxUI() {
+        const container = document.getElementById('toolSlots');
+        container.innerHTML = '';
+        const ownedKeys = Object.keys(this.ownedTools);
+
+        if (ownedKeys.length === 0) {
+          const empty = document.createElement('span');
+          empty.className = 'text-xs text-gray-400 px-1.5';
+          empty.textContent = '상인에게서 도구를 사보세요!';
+          container.appendChild(empty);
+        } else {
+          ownedKeys.forEach((id) => {
+            const info = SHOP_CATALOG[id];
+            const count = this.ownedTools[id];
+            const isEq = this.equippedToolId === id;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 flex items-center justify-center text-lg sm:text-xl transition cursor-pointer ' +
+              (isEq ? 'bg-orange-200 border-orange-500 scale-105 shadow-sm' : 'bg-orange-50 border-orange-200 hover:bg-orange-100');
+            btn.textContent = info.icon;
+            btn.title = `${info.name} (클릭해서 장착/해제)`;
+
+            if (info.kind === 'placeable' && count > 1) {
+              const badge = document.createElement('span');
+              badge.className = 'absolute -top-1.5 -right-1.5 px-1 rounded-full bg-orange-500 text-white text-[10px] leading-tight';
+              badge.textContent = count;
+              btn.appendChild(badge);
+            }
+
+            btn.addEventListener('click', () => this.equipTool(id));
+            container.appendChild(btn);
+          });
+        }
+
+        // Update Equipped Tool Banner
+        const banner = document.getElementById('equippedToolBanner');
+        if (this.equippedToolId && SHOP_CATALOG[this.equippedToolId]) {
+          banner.classList.remove('hidden');
+          banner.classList.add('flex');
+          document.getElementById('equippedToolText').textContent = SHOP_CATALOG[this.equippedToolId].hint;
+        } else {
+          banner.classList.add('hidden');
+          banner.classList.remove('flex');
+        }
+      }
+
+      /**
+       * ============================================================================
+       * MERCHANT SHOP LOGIC (Auto-detect nearby merchant, Buy & Sell with S-Money)
+       * ============================================================================
+       */
+      updateMerchantProximity() {
+        let nearMerchant = null;
+        for (const m of this.merchants) {
+          if (Math.hypot(m.x - this.player.x, m.y - this.player.y) < 125) {
+            nearMerchant = m;
+            break;
+          }
+        }
+
+        const panel = document.getElementById('merchantShopPanel');
+
+        if (!nearMerchant) {
+          this.activeMerchant = null;
+          this.dismissedMerchantId = null;
+          panel.classList.add('hidden');
+          return;
+        }
+
+        if (this.dismissedMerchantId === nearMerchant.id) {
+          return;
+        }
+
+        if (!this.activeMerchant || this.activeMerchant.id !== nearMerchant.id) {
+          this.activeMerchant = nearMerchant;
+          document.getElementById('shopMerchantEmoji').textContent = nearMerchant.emoji;
+          document.getElementById('shopMerchantName').textContent = nearMerchant.name;
+          document.getElementById('shopMerchantSub').textContent = nearMerchant.subtitle;
+          panel.classList.remove('hidden');
+          this.renderShopContent();
+        }
+      }
+
+      renderShopContent() {
+        if (!this.activeMerchant) return;
+
+        const buyTabBtn = document.getElementById('shopTabBuy');
+        const sellTabBtn = document.getElementById('shopTabSell');
+        const buyList = document.getElementById('shopBuyList');
+        const sellPanel = document.getElementById('shopSellPanel');
+
+        if (this.shopTab === 'buy') {
+          buyTabBtn.className = 'py-1.5 rounded-xl bg-orange-400 text-white text-sm font-bold cursor-pointer';
+          sellTabBtn.className = 'py-1.5 rounded-xl bg-white text-amber-900 text-sm font-bold border border-amber-200 cursor-pointer';
+          buyList.classList.remove('hidden');
+          sellPanel.classList.add('hidden');
+
+          buyList.innerHTML = '';
+          this.activeMerchant.stock.forEach((itemId) => {
+            const prod = SHOP_CATALOG[itemId];
+            const alreadyOwnedTool = prod.kind === 'tool' && this.ownedTools[itemId] > 0;
+            const canAfford = this.smoney >= prod.price;
+
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl p-2.5 border-2 border-amber-200 flex items-center gap-2.5 shadow-xs';
+            card.innerHTML = `
+              <div class="w-12 h-12 rounded-xl bg-amber-100/80 border border-amber-200 flex items-center justify-center text-3xl shrink-0">
+                ${prod.icon}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-sm text-amber-950 truncate">${prod.name}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-yellow-100 text-amber-900 border border-yellow-300 shrink-0">🪙 ${prod.price}</span>
+                </div>
+                <p class="text-[11px] text-gray-600 leading-snug mt-0.5">${prod.desc}</p>
+              </div>
+            `;
+
+            const buyBtn = document.createElement('button');
+            buyBtn.type = 'button';
+            if (alreadyOwnedTool) {
+              buyBtn.className = 'px-2.5 py-1.5 rounded-xl bg-gray-100 text-gray-500 text-xs font-bold shrink-0 cursor-default';
+              buyBtn.textContent = '보유중';
+            } else {
+              buyBtn.className = 'cozy-btn px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ' +
+                (canAfford ? 'bg-orange-400 hover:bg-orange-500 text-white' : 'bg-amber-100 text-amber-500');
+              buyBtn.textContent = '구매';
+              buyBtn.addEventListener('click', () => this.buyShopItem(itemId));
+            }
+            card.appendChild(buyBtn);
+            buyList.appendChild(card);
+          });
+        } else {
+          sellTabBtn.className = 'py-1.5 rounded-xl bg-emerald-500 text-white text-sm font-bold cursor-pointer';
+          buyTabBtn.className = 'py-1.5 rounded-xl bg-white text-amber-900 text-sm font-bold border border-amber-200 cursor-pointer';
+          buyList.classList.add('hidden');
+          sellPanel.classList.remove('hidden');
+
+          // Render individual pocket items + wood selling option
+          const indList = document.getElementById('shopSellIndividualList');
+          indList.innerHTML = '';
+
+          if (this.woodCount > 0) {
+            const woodRow = document.createElement('div');
+            woodRow.className = 'flex items-center justify-between bg-white px-2.5 py-1.5 rounded-xl border border-amber-200 text-xs';
+            woodRow.innerHTML = `<span>🪵 통나무 목재 (${this.woodCount}개)</span>`;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-2 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-amber-950 font-bold cursor-pointer';
+            btn.textContent = `1개 팔기 (+${ITEM_CATALOG.wood.sellPrice}🪙)`;
+            btn.addEventListener('click', () => {
+              this.woodCount--;
+              this.smoney += ITEM_CATALOG.wood.sellPrice;
+              this.audio.playSfx('coin');
+              this.updateEconomyHUD();
+              this.showToast(`🪙 통나무 목재를 팔아 ${ITEM_CATALOG.wood.sellPrice} 스머니를 받았어요!`);
+            });
+            woodRow.appendChild(btn);
+            indList.appendChild(woodRow);
+          }
+
+          if (this.pocket.length === 0 && this.woodCount === 0) {
+            indList.innerHTML = '<div class="text-xs text-center text-gray-400 py-2">주머니에 팔 수 있는 물건이 없어요.</div>';
+          } else {
+            this.pocket.forEach((pItem, idx) => {
+              const row = document.createElement('div');
+              row.className = 'flex items-center justify-between bg-white px-2.5 py-1.5 rounded-xl border border-amber-200 text-xs';
+              row.innerHTML = `<span>${pItem.icon} ${pItem.name}</span>`;
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'px-2 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-amber-950 font-bold cursor-pointer';
+              btn.textContent = `팔기 (+${pItem.sellPrice}🪙)`;
+              btn.addEventListener('click', () => {
+                const sold = this.pocket.splice(idx, 1)[0];
+                this.smoney += sold.sellPrice;
+                this.audio.playSfx('coin');
+                this.renderPocketUI();
+                this.updateEconomyHUD();
+                this.showToast(`🪙 ${sold.icon} ${sold.name}을(를) 팔아 ${sold.sellPrice} 스머니를 받았어요!`);
+              });
+              row.appendChild(btn);
+              indList.appendChild(row);
+            });
+          }
+        }
+      }
+
+      buyShopItem(itemId) {
+        const prod = SHOP_CATALOG[itemId];
+        if (!prod) return;
+        if (prod.kind === 'tool' && this.ownedTools[itemId]) {
+          this.showToast('이미 가지고 있는 도구예요!');
+          return;
+        }
+        if (this.smoney < prod.price) {
+          this.audio.playSfx('error');
+          this.showToast(`🪙 스머니가 부족해요! (필요: ${prod.price} 스머니 / 열매를 팔아보세요)`);
+          return;
+        }
+
+        this.smoney -= prod.price;
+        this.ownedTools[itemId] = (this.ownedTools[itemId] || 0) + 1;
+        this.equippedToolId = itemId; // Auto-equip freshly bought tool!
+        this.audio.playSfx('coin');
+        this.updateEconomyHUD();
+        this.renderToolboxUI();
+        this.showToast(`🎉 ${prod.icon} ${prod.name}을(를) 구매했어요! E키로 바로 사용해보세요!`);
+      }
+
+      sellHeldItem() {
+        if (!this.player.heldItem) {
+          this.audio.playSfx('error');
+          this.showToast('✋ 지금 손에 들고 있는 물건이 없어요!');
+          return;
+        }
+        const sold = this.player.heldItem;
+        this.player.heldItem = null;
+        this.smoney += sold.sellPrice;
+        this.audio.playSfx('coin');
+        this.updateHeldItemSidebar();
+        this.updateEconomyHUD();
+        this.showToast(`🪙 ${sold.icon} ${sold.name}을(를) 팔아 ${sold.sellPrice} 스머니를 받았어요!`);
+      }
+
+      sellAllPocketItems() {
+        if (this.pocket.length === 0) {
+          this.audio.playSfx('error');
+          this.showToast('🎒 주머니에 팔 물건이 없어요!');
+          return;
+        }
+        let total = 0;
+        const count = this.pocket.length;
+        for (const item of this.pocket) {
+          total += item.sellPrice;
+        }
+        this.pocket = [];
+        this.smoney += total;
+        this.audio.playSfx('coin');
+        this.renderPocketUI();
+        this.updateEconomyHUD();
+        this.showToast(`🪙 주머니 물건 ${count}개를 모두 팔아 ${total} 스머니를 벌었어요!`);
+      }
+
+      spawnParticles(x, y, color, count = 8, emoji = null) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 35 + Math.random() * 85;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 40,
+            life: 0.7 + Math.random() * 0.45,
+            maxLife: 1.15,
+            color,
+            emoji
+          });
+        }
+      }
+
+      /**
+       * ============================================================================
+       * UPDATE LOOP
+       * ============================================================================
+       */
+      update(dt) {
+        // Tree shake & regrow timers
+        for (const tree of this.trees) {
+          if (tree.shakeTimer > 0) tree.shakeTimer = Math.max(0, tree.shakeTimer - dt);
+          if (tree.fruitsRemaining < 3 || tree.woodRemaining < 3) {
+            tree.regrowTimer += dt;
+            if (tree.regrowTimer > 14) {
+              if (tree.fruitsRemaining < 3) tree.fruitsRemaining++;
+              if (tree.woodRemaining < 3) tree.woodRemaining++;
+              tree.regrowTimer = 0;
+            }
+          }
+        }
+
+        // Ground items bounce
+        for (const item of this.groundItems) {
+          if (item.z > 0 || item.vz > 0) {
+            item.z += item.vz * dt;
+            item.vz -= 480 * dt;
+            if (item.z <= 0) {
+              item.z = 0;
+              item.vz = 0;
+            }
+          }
+        }
+
+        // Pond fish swim
+        for (const f of this.pondFishes) {
+          f.angle += f.speed * dt;
+        }
+
+        // Cute animals wander AI
+        for (const a of this.animals) {
+          a.aiTimer -= dt;
+          if (a.aiTimer <= 0) {
+            if (Math.random() < 0.55) {
+              a.state = 'idle';
+              a.vx = 0;
+              a.vy = 0;
+              a.aiTimer = 1.5 + Math.random() * 2.5;
+            } else {
+              a.state = 'wander';
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 40 + Math.random() * 35;
+              a.vx = Math.cos(ang) * spd;
+              a.vy = Math.sin(ang) * spd;
+              a.aiTimer = 1.8 + Math.random() * 2.2;
+              if (Math.random() < 0.4) a.vz = 140;
+            }
+          }
+
+          const nx = a.x + a.vx * dt;
+          const ny = a.y + a.vy * dt;
+          if (this.isInsideIsland(nx, ny, 45) && !this.isInsidePond(nx, ny, 24)) {
+            a.x = nx;
+            a.y = ny;
+          } else {
+            a.vx *= -1;
+            a.vy *= -1;
+          }
+
+          if (a.z > 0 || a.vz > 0) {
+            a.z += a.vz * dt;
+            a.vz -= 650 * dt;
+            if (a.z < 0) { a.z = 0; a.vz = 0; }
+          }
+        }
+
+        // Player movement
+        if (this.isStarted && !this.isPaused) {
+          let dx = 0;
+          let dy = 0;
+          if (this.keys['ArrowUp'] || this.keys['KeyW']) dy -= 1;
+          if (this.keys['ArrowDown'] || this.keys['KeyS']) dy += 1;
+          if (this.keys['ArrowLeft'] || this.keys['KeyA']) dx -= 1;
+          if (this.keys['ArrowRight'] || this.keys['KeyD']) dx += 1;
+
+          if (dx !== 0 || dy !== 0) {
+            const len = Math.hypot(dx, dy);
+            dx /= len;
+            dy /= len;
+            if (dx !== 0) this.player.facing = dx > 0 ? 1 : -1;
+            this.player.dirX = dx;
+            this.player.dirY = dy;
+            this.player.walkPhase += dt * 11;
+
+            const nextX = this.player.x + dx * this.player.speed * dt;
+            const nextY = this.player.y + dy * this.player.speed * dt;
+            if (this.isInsideIsland(nextX, nextY) && !this.isInsidePond(nextX, nextY, 8)) {
+              this.player.x = nextX;
+              this.player.y = nextY;
+            }
+          }
+
+          if (this.player.z > 0 || this.player.vz > 0) {
+            this.player.z += this.player.vz * dt;
+            this.player.vz -= 880 * dt;
+            if (this.player.z <= 0) {
+              this.player.z = 0;
+              this.player.vz = 0;
+            }
+          }
+
+          this.refreshNearbyAnimalHint();
+          this.updateMerchantProximity();
+        }
+
+        // Particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) this.particles.splice(i, 1);
+        }
+
+        // Weather particles
+        const wType = this.env.weatherType;
+        if (wType === 'rain' || wType === 'snow') {
+          const W = window.innerWidth;
+          const H = window.innerHeight;
+          for (const wp of this.weatherParticles) {
+            const speedMult = wType === 'snow' ? 0.25 : 1.35;
+            wp.y += wp.speed * speedMult * dt;
+            wp.x += wp.drift * dt;
+            if (wp.y > H) { wp.y = -10; wp.x = Math.random() * W; }
+            if (wp.x < -10) wp.x = W + 10;
+            if (wp.x > W + 10) wp.x = -10;
+          }
+        }
+      }
+
+      /**
+       * ============================================================================
+       * RENDERING PIPELINE (TOP-DOWN COZY ISLAND)
+       * ============================================================================
+       */
+      render(nowMs) {
+        const ctx = this.ctx;
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        const palette = this.env.getSeasonPalette();
+        const daylight = this.env.getDaylightOverlay();
+
+        const camX = this.player.x - W / 2;
+        const camY = this.player.y - H / 2;
+
+        // 1. Ocean Background
+        ctx.fillStyle = '#5ec4e8';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.translate(-camX, -camY);
+
+        // Gentle ocean waves
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        for (let wx = 120; wx < this.worldW; wx += 220) {
+          for (let wy = 100; wy < this.worldH; wy += 190) {
+            const waveShift = Math.sin(nowMs * 0.002 + wx * 0.01) * 14;
+            ctx.beginPath();
+            ctx.moveTo(wx + waveShift, wy);
+            ctx.quadraticCurveTo(wx + 22 + waveShift, wy - 8, wx + 44 + waveShift, wy);
+            ctx.stroke();
+          }
+        }
+
+        // 2. Sandy Beach & Island Grass
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.ellipse(this.islandCenter.x, this.islandCenter.y, this.islandRadiusX + 38, this.islandRadiusY + 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = palette.grassMain;
+        ctx.beginPath();
+        ctx.ellipse(this.islandCenter.x, this.islandCenter.y, this.islandRadiusX, this.islandRadiusY, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = palette.grassPatch;
+        ctx.beginPath();
+        ctx.ellipse(this.islandCenter.x - 160, this.islandCenter.y - 80, 220, 140, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(this.islandCenter.x + 210, this.islandCenter.y + 110, 190, 110, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3. Scenic Pond
+        this.drawPond(ctx, nowMs);
+
+        // 4. Wildflowers
+        for (const fl of this.decorFlowers) {
+          ctx.fillStyle = palette.flowerColors[fl.colorIdx];
+          ctx.beginPath();
+          ctx.arc(fl.x, fl.y, fl.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(fl.x, fl.y, fl.size * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Placement Preview Guide (when holding a placeable or Hammer/FlowerBag)
+        if (this.isStarted && this.equippedToolId) {
+          const eq = SHOP_CATALOG[this.equippedToolId];
+          let previewRadius = null;
+          if (eq.kind === 'placeable') previewRadius = eq.radius;
+          else if (eq.id === 'hammer') previewRadius = this.woodCount >= 5 ? 66 : 36;
+          else if (eq.id === 'flowerBag') previewRadius = 18;
+
+          if (previewRadius) {
+            const spot = this.getPlacementSpot();
+            const check = this.validatePlacement(spot.x, spot.y, previewRadius);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(spot.x, spot.y, previewRadius, 0, Math.PI * 2);
+            ctx.fillStyle = check.ok ? 'rgba(74, 222, 128, 0.28)' : 'rgba(248, 113, 113, 0.34)';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = check.ok ? '#16a34a' : '#dc2626';
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // 6. Depth-Sorted Renderables (Trees, Merchants, Structures, Items, Animals, Player)
+        const drawables = [];
+
+        this.trees.forEach(t => drawables.push({ y: t.y, draw: () => this.drawTree(ctx, t, palette, nowMs) }));
+        this.merchants.forEach(m => drawables.push({ y: m.y, draw: () => this.drawMerchant(ctx, m, nowMs) }));
+        this.structures.forEach(s => drawables.push({ y: s.y, draw: () => this.drawStructure(ctx, s, nowMs, daylight.isNight) }));
+        this.groundItems.forEach(item => drawables.push({ y: item.y, draw: () => this.drawGroundItem(ctx, item, nowMs) }));
+        this.animals.forEach(a => drawables.push({ y: a.y, draw: () => this.drawAnimal(ctx, a, nowMs) }));
+        drawables.push({ y: this.player.y, draw: () => this.drawPlayer(ctx, nowMs) });
+
+        drawables.sort((a, b) => a.y - b.y);
+        drawables.forEach(d => d.draw());
+
+        // 7. Particles
+        for (const p of this.particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (p.emoji) {
+            ctx.font = '20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(p.emoji, p.x, p.y);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+
+        // 8. Real-Time Daylight & Night Ambient Overlay
+        if (daylight.color !== 'rgba(255, 255, 255, 0)') {
+          ctx.fillStyle = daylight.color;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Cozy fireflies / stars at night
+        if (daylight.isNight) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+          for (let i = 0; i < 18; i++) {
+            const sx = ((i * 197) % W);
+            const sy = ((i * 113) % (H * 0.65));
+            const twinkle = 1.5 + Math.sin(nowMs * 0.004 + i) * 1.2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, Math.max(0.5, twinkle), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 9. Weather Overlay
+        this.drawWeatherOverlay(ctx, W, H);
+      }
+
+      drawPond(ctx, nowMs) {
+        const { x, y, rx, ry } = this.pond;
+        ctx.fillStyle = '#d6d3d1';
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx + 8, ry + 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0284c7';
+        ctx.globalAlpha = 0.25;
+        ctx.beginPath();
+        ctx.ellipse(x + 8, y + 6, rx * 0.72, ry * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        for (const f of this.pondFishes) {
+          const fx = x + Math.cos(f.angle) * f.radiusX;
+          const fy = y + Math.sin(f.angle) * f.radiusY;
+          ctx.fillStyle = 'rgba(254, 215, 170, 0.75)';
+          ctx.beginPath();
+          ctx.ellipse(fx, fy, 7, 4, f.angle + Math.PI / 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Lily pads
+        const drawLily = (lx, ly) => {
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(lx, ly, 14, 0.2, Math.PI * 1.9);
+          ctx.lineTo(lx, ly);
+          ctx.fill();
+        };
+        drawLily(x - 65, y - 22);
+        drawLily(x + 58, y + 25);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 2;
+        const ripple = (nowMs * 0.025) % 24;
+        ctx.beginPath();
+        ctx.ellipse(x - 10, y + 10, 14 + ripple, 8 + ripple * 0.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      drawTree(ctx, tree, palette, nowMs) {
+        const shakeX = tree.shakeTimer > 0 ? Math.sin(nowMs * 0.06) * 7 : 0;
+        const tx = tree.x + shakeX;
+        const ty = tree.y;
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(tree.x, ty + 14, 46, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.roundRect(tx - 14, ty - 48, 28, 60, 8);
+        ctx.fill();
+
+        ctx.fillStyle = palette.treeOuter;
+        ctx.beginPath();
+        ctx.arc(tx, ty - 75, 48, 0, Math.PI * 2);
+        ctx.arc(tx - 32, ty - 58, 34, 0, Math.PI * 2);
+        ctx.arc(tx + 32, ty - 58, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = palette.treeInner;
+        ctx.beginPath();
+        ctx.arc(tx - 10, ty - 84, 30, 0, Math.PI * 2);
+        ctx.arc(tx + 18, ty - 70, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        const fruitEmoji = ITEM_CATALOG[tree.fruitType].icon;
+        const offsets = [{ dx: -22, dy: -66 }, { dx: 18, dy: -74 }, { dx: 0, dy: -52 }];
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        for (let i = 0; i < tree.fruitsRemaining; i++) {
+          ctx.fillText(fruitEmoji, tx + offsets[i].dx, ty + offsets[i].dy);
+        }
+      }
+
+      drawMerchant(ctx, m, nowMs) {
+        const bob = Math.sin(nowMs * 0.004 + m.x) * 2.5;
+        const x = m.x;
+        const y = m.y;
+
+        // Stall shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 18, 56, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wooden Counter
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.roundRect(x - 46, y - 10, 92, 30, 8);
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(x - 42, y - 6, 84, 6);
+
+        // Stall Posts
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 42, y - 58, 7, 50);
+        ctx.fillRect(x + 35, y - 58, 7, 50);
+
+        // Cute Merchant Character behind counter
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(m.emoji, x, y - 16 + bob);
+
+        // Striped Canopy Roof
+        ctx.fillStyle = m.canopyColor;
+        ctx.beginPath();
+        ctx.roundRect(x - 52, y - 76, 104, 24, 10);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (let sx = -40; sx <= 28; sx += 24) {
+          ctx.fillRect(x + sx, y - 76, 12, 24);
+        }
+
+        // Floating Name Tag
+        ctx.font = 'bold 12px "Jua", sans-serif';
+        const label = `🏪 ${m.name}`;
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(x - tw / 2 - 8, y - 100, tw + 16, 20, 10);
+        ctx.fill();
+        ctx.fillStyle = '#92400e';
+        ctx.fillText(label, x, y - 86);
+      }
+
+      drawStructure(ctx, s, nowMs, isNight) {
+        const { x, y, type } = s;
+
+        if (type === 'tent') {
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.beginPath();
+          ctx.ellipse(x, y + 14, 54, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cozy A-frame Tent
+          ctx.fillStyle = '#fb923c';
+          ctx.beginPath();
+          ctx.moveTo(x, y - 58);
+          ctx.lineTo(x - 52, y + 16);
+          ctx.lineTo(x + 52, y + 16);
+          ctx.closePath();
+          ctx.fill();
+
+          // Tent Stripe
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.moveTo(x, y - 58);
+          ctx.lineTo(x - 24, y + 16);
+          ctx.lineTo(x + 24, y + 16);
+          ctx.closePath();
+          ctx.fill();
+
+          // Tent Entrance
+          ctx.fillStyle = '#451a03';
+          ctx.beginPath();
+          ctx.moveTo(x, y - 22);
+          ctx.lineTo(x - 15, y + 16);
+          ctx.lineTo(x + 15, y + 16);
+          ctx.closePath();
+          ctx.fill();
+        } else if (type === 'campfire') {
+          // Warm firelight glow (stronger at night)
+          const flicker = Math.sin(nowMs * 0.015) * 6;
+          const glow = ctx.createRadialGradient(x, y - 8, 5, x, y - 8, (isNight ? 130 : 70) + flicker);
+          glow.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+          glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(x, y - 8, (isNight ? 130 : 70) + flicker, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Stones & logs
+          ctx.fillStyle = '#78716c';
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.arc(x + Math.cos(a) * 18, y + Math.sin(a) * 10, 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x - 16, y - 4, 32, 7);
+
+          // Animated Flame
+          const flameH = 26 + Math.sin(nowMs * 0.02) * 5;
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(x - 12, y);
+          ctx.quadraticCurveTo(x, y - flameH - 8, x + 12, y);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(x - 6, y);
+          ctx.quadraticCurveTo(x, y - flameH * 0.68, x + 6, y);
+          ctx.fill();
+        } else if (type === 'lantern') {
+          const glow = ctx.createRadialGradient(x, y - 34, 4, x, y - 34, isNight ? 115 : 55);
+          glow.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
+          glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(x, y - 34, isNight ? 115 : 55, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x - 3, y - 42, 6, 48);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.roundRect(x - 10, y - 50, 20, 22, 6);
+          ctx.fill();
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.arc(x, y - 39, 6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (type === 'house') {
+          // Cozy Log Cabin House!
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          ctx.beginPath();
+          ctx.ellipse(x, y + 20, 68, 24, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Warm window glow at night
+          if (isNight) {
+            const hGlow = ctx.createRadialGradient(x, y - 15, 10, x, y - 15, 140);
+            hGlow.addColorStop(0, 'rgba(253, 224, 71, 0.4)');
+            hGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            ctx.fillStyle = hGlow;
+            ctx.beginPath();
+            ctx.arc(x, y - 15, 140, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Walls
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.roundRect(x - 52, y - 42, 104, 62, 8);
+          ctx.fill();
+
+          // Chimney
+          ctx.fillStyle = '#9a3412';
+          ctx.fillRect(x + 24, y - 82, 16, 30);
+
+          // Roof
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(x - 62, y - 38);
+          ctx.lineTo(x, y - 90);
+          ctx.lineTo(x + 62, y - 38);
+          ctx.closePath();
+          ctx.fill();
+
+          // Door
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.roundRect(x - 13, y - 14, 26, 34, [8, 8, 0, 0]);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(x + 7, y + 3, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cute Windows
+          ctx.fillStyle = isNight ? '#fef08a' : '#bae6fd';
+          ctx.fillRect(x - 42, y - 24, 20, 18);
+          ctx.fillRect(x + 22, y - 24, 20, 18);
+        }
+      }
+
+      drawGroundItem(ctx, item, nowMs) {
+        const bob = Math.sin(nowMs * 0.005 + item.bobOffset) * 3;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(item.x, item.y + 8, 12, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.icon, item.x, item.y - item.z + bob);
+      }
+
+      drawAnimal(ctx, a, nowMs) {
+        const hop = a.state === 'wander' ? Math.abs(Math.sin(nowMs * 0.012)) * 5 : 0;
+        const ax = a.x;
+        const ay = a.y - a.z - hop;
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y + 10, 16, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(ax, ay);
+
+        if (a.species === 'bunny') {
+          ctx.fillStyle = a.color;
+          ctx.beginPath();
+          ctx.ellipse(-7, -26, 5, 13, -0.15, 0, Math.PI * 2);
+          ctx.ellipse(7, -26, 5, 13, 0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = a.accent;
+          ctx.beginPath();
+          ctx.ellipse(-7, -26, 2.5, 8, -0.15, 0, Math.PI * 2);
+          ctx.ellipse(7, -26, 2.5, 8, 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (a.species === 'cat' || a.species === 'puppy') {
+          ctx.fillStyle = a.species === 'cat' ? a.color : a.accent;
+          ctx.beginPath();
+          ctx.moveTo(-14, -10); ctx.lineTo(-10, -24); ctx.lineTo(-2, -14);
+          ctx.moveTo(14, -10); ctx.lineTo(10, -24); ctx.lineTo(2, -14);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = a.color;
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 18, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#292524';
+        ctx.beginPath();
+        ctx.arc(-6, -6, 2.3, 0, Math.PI * 2);
+        ctx.arc(6, -6, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = a.species === 'chick' ? '#fb923c' : '#f472b6';
+        ctx.beginPath();
+        ctx.ellipse(0, -2, 3.5, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (a.emote) {
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(a.emote, 0, -36);
+        }
+
+        ctx.font = '11px "Jua", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(60, 40, 20, 0.78)';
+        ctx.fillText(a.name, 0, 20);
+        ctx.restore();
+      }
+
+      drawPlayer(ctx, nowMs) {
+        const p = this.player;
+        const isMoving = this.keys['ArrowUp'] || this.keys['ArrowDown'] || this.keys['ArrowLeft'] || this.keys['ArrowRight'] ||
+                         this.keys['KeyW'] || this.keys['KeyS'] || this.keys['KeyA'] || this.keys['KeyD'];
+        const walkBob = isMoving && p.z <= 1 ? Math.abs(Math.sin(p.walkPhase)) * 5 : 0;
+
+        const shadowScale = Math.max(0.55, 1 - p.z / 160);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 18, 22 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(p.x, p.y - p.z - walkBob);
+
+        // Draw user's custom hand-drawn character sprite!
+        ctx.save();
+        ctx.scale(p.facing, 1);
+        if (this.playerSprite) {
+          ctx.drawImage(this.playerSprite, -36, -56, 72, 74);
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, -18, 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Show equipped tool icon beside player
+        if (this.equippedToolId && SHOP_CATALOG[this.equippedToolId]) {
+          ctx.font = '20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(SHOP_CATALOG[this.equippedToolId].icon, p.facing * 30, -14);
+        }
+
+        // Show held item above player
+        if (p.heldItem) {
+          ctx.font = '24px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.heldItem.icon, p.facing * 26, -42);
+        }
+
+        // Name tag
+        if (this.isStarted) {
+          ctx.font = '13px "Jua", sans-serif';
+          ctx.textAlign = 'center';
+          const textWidth = ctx.measureText(this.playerName).width;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+          ctx.beginPath();
+          ctx.roundRect(-textWidth / 2 - 8, -74, textWidth + 16, 20, 10);
+          ctx.fill();
+          ctx.fillStyle = '#7c2d12';
+          ctx.fillText(this.playerName, 0, -60);
+        }
+
+        ctx.restore();
+      }
+
+      drawWeatherOverlay(ctx, W, H) {
+        const wType = this.env.weatherType;
+        if (wType === 'rain') {
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (const wp of this.weatherParticles) {
+            ctx.moveTo(wp.x, wp.y);
+            ctx.lineTo(wp.x + 2, wp.y + 13);
+          }
+          ctx.stroke();
+        } else if (wType === 'snow') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          for (const wp of this.weatherParticles) {
+            ctx.beginPath();
+            ctx.arc(wp.x, wp.y, wp.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (wType === 'fog') {
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.25)';
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      loop(nowMs) {
+        const dt = Math.min(0.05, (nowMs - this.lastTime) / 1000);
+        this.lastTime = nowMs;
+        this.update(dt);
+        this.render(nowMs);
+        requestAnimationFrame((t) => this.loop(t));
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. APPLICATION BOOTSTRAP & SCREEN TRANSITIONS
+     * ============================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      const audioEngine = new CuteAudioEngine();
+      const envManager = new RealEnvironmentManager();
+      const gameCanvas = document.getElementById('gameCanvas');
+      const game = new PeacefulIslandGame(gameCanvas, audioEngine, envManager);
+
+      const titleScreen = document.getElementById('titleScreen');
+      const decorationScreen = document.getElementById('decorationScreen');
+      const gameHud = document.getElementById('gameHud');
+      const orangeTutorialBox = document.getElementById('orangeTutorialBox');
+
+      const nameInput = document.getElementById('playerNameInput');
+      const nameHintText = document.getElementById('nameHintText');
+      const titleConfirmWrap = document.getElementById('titleConfirmWrap');
+      const titleConfirmBtn = document.getElementById('titleConfirmBtn');
+
+      // Show Confirm button only when >= 2 characters entered
+      nameInput.addEventListener('input', () => {
+        const val = nameInput.value.trim();
+        if (val.length >= 2) {
+          titleConfirmWrap.classList.remove('hidden');
+          nameHintText.textContent = `반가워요, ${val}님! 확인 버튼을 눌러 캐릭터를 꾸며보세요 ✨`;
+        } else {
+          titleConfirmWrap.classList.add('hidden');
+          nameHintText.textContent = '이름을 2글자 이상 입력하면 확인 버튼이 나타나요!';
+        }
+      });
+
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && nameInput.value.trim().length >= 2) {
+          titleConfirmBtn.click();
+        }
+      });
+
+      // Step 1 -> Step 2 (Character Decoration)
+      titleConfirmBtn.addEventListener('click', () => {
+        const chosenName = nameInput.value.trim();
+        if (chosenName.length < 2) return;
+
+        game.playerName = chosenName;
+        document.getElementById('hudPlayerName').textContent = chosenName;
+
+        audioEngine.startBgm();
+        titleScreen.classList.add('hidden');
+        decorationScreen.classList.remove('hidden');
+      });
+
+      // Step 2 -> Step 3 (Start / Resume Game)
+      let firstStart = true;
+      new CharacterDecorationStudio((bakedSprite) => {
+        game.playerSprite = bakedSprite;
+        decorationScreen.classList.add('hidden');
+        gameHud.classList.remove('hidden');
+        game.isStarted = true;
+        game.isPaused = false;
+
+        if (firstStart) {
+          firstStart = false;
+          orangeTutorialBox.classList.remove('hidden');
+          game.showToast(`🏝️ ${game.playerName}님의 평화로운 섬 생활이 시작되었어요!`);
+        } else {
+          game.showToast('🎨 나만의 캐릭터 모습이 멋지게 수정되었어요!');
+        }
+      });
+
+      // Reopen Decoration anytime
+      document.getElementById('reopenDecoBtn').addEventListener('click', () => {
+        game.isPaused = true;
+        decorationScreen.classList.remove('hidden');
+      });
+
+      // BGM Toggle
+      document.getElementById('toggleBgmBtn').addEventListener('click', () => {
+        audioEngine.startBgm();
+        const isOn = audioEngine.toggleMute();
+        document.getElementById('bgmBtnLabel').textContent = isOn ? '파자마파티즈 ON' : 'BGM OFF';
+      });
+
+      // Tutorial Box controls (안내 문구 없애기 / 다시 보기)
+      const helpBtnLabel = document.getElementById('helpBtnLabel');
+      const syncTutorialBtnLabel = () => {
+        const isHidden = orangeTutorialBox.classList.contains('hidden');
+        helpBtnLabel.textContent = isHidden ? '안내 보기' : '안내 숨기기';
+      };
+
+      const hideTutorial = () => {
+        orangeTutorialBox.classList.add('hidden');
+        syncTutorialBtnLabel();
+      };
+
+      document.getElementById('closeTutorialBtn').addEventListener('click', hideTutorial);
+      document.getElementById('closeTutorialBottomBtn').addEventListener('click', hideTutorial);
+      document.getElementById('openHelpBtn').addEventListener('click', () => {
+        orangeTutorialBox.classList.toggle('hidden');
+        syncTutorialBtnLabel();
+      });
+    });
+  </script>
+</body>
+</html>
