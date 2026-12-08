@@ -1383,15 +1383,29 @@
             Object.assign(rp, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, alive: p.alive });
         }
 
+        // 접속자 명단: 각자 2초마다 'ping'을 보내고, 6초 넘게 소식이 없으면 나간 것으로 처리
+        let members = {};          // uid -> { uid, host, joinedAt, seen }
+        let pingTimer = null;
+        let myMeta = null;
+        const MEMBER_TIMEOUT_MS = 6500;
+
         function getMembers() {
-            if (!channel) return [];
-            const state = channel.presenceState();
-            const list = [];
-            for (const key in state) {
-                const meta = state[key][0];
-                if (meta) list.push(meta);
+            const now = Date.now();
+            for (const uid in members) {
+                if (uid !== myId && now - members[uid].seen > MEMBER_TIMEOUT_MS) delete members[uid];
             }
-            return list.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+            return Object.values(members).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        }
+
+        function notePing(p) {
+            if (!p || !p.uid) return false;
+            const isNew = !members[p.uid];
+            members[p.uid] = { uid: p.uid, host: !!p.host, joinedAt: p.joinedAt || Date.now(), seen: Date.now() };
+            return isNew;
+        }
+
+        function sendPing(ch) {
+            if (ch && myMeta) ch.send({ type: 'broadcast', event: 'ping', payload: myMeta });
         }
 
         function renderLobby() {
@@ -1415,10 +1429,13 @@
         }
 
         async function leaveRoom() {
+            if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
             if (channel) {
-                try { await channel.untrack(); } catch (e) {}
+                try { channel.send({ type: 'broadcast', event: 'bye', payload: { uid: myId } }); } catch (e) {}
                 try { await supabase.removeChannel(channel); } catch (e) {}
             }
+            members = {};
+            myMeta = null;
             channel = null;
             for (const uid in bridge.remotePlayers) removeRemote(uid);
             bridge.isMultiplayer = false;
@@ -1438,30 +1455,40 @@
         function connectRoom(roomCode, hostFlag, checkExists) {
             return new Promise((resolve) => {
                 const ch = supabase.channel(`dontfry-room-${roomCode}`, {
-                    config: { broadcast: { self: false }, presence: { key: myId } }
+                    config: { broadcast: { self: false } }
                 });
                 let settled = false;
+                let hostSeen = false;
                 const finish = (ok, reason) => {
                     if (settled) return;
                     settled = true;
                     resolve({ ok, reason, ch });
                 };
 
-                ch.on('presence', { event: 'sync' }, () => { if (channel === ch) renderLobby(); });
-                ch.on('presence', { event: 'join' }, ({ newPresences }) => {
+                ch.on('broadcast', { event: 'ping' }, ({ payload }) => {
+                    if (payload && payload.host) hostSeen = true;
+                    const isNew = notePing(payload);
+                    if (channel !== ch) return;
+                    renderLobby();
                     // 게임 중에 친구가 늦게 들어오면 방장이 현재 판 정보를 다시 알려줌
-                    if (channel === ch && bridge.isHost && appliedRoundId && bridge.getGameState() !== 'START') {
-                        const isNew = (newPresences || []).some(p => p.uid !== myId);
-                        if (isNew) {
-                            ch.send({ type: 'broadcast', event: 'start', payload: { stage: bridge.getCurrentStage(), roundId: appliedRoundId } });
-                        }
+                    if (isNew && bridge.isHost && appliedRoundId && bridge.getGameState() !== 'START') {
+                        ch.send({ type: 'broadcast', event: 'start', payload: { stage: bridge.getCurrentStage(), roundId: appliedRoundId } });
                     }
                 });
-                ch.on('presence', { event: 'leave' }, ({ leftPresences }) => {
-                    (leftPresences || []).forEach(p => removeRemote(p.uid));
+                ch.on('broadcast', { event: 'whois' }, () => {
+                    // 누가 방을 확인하러 오면 바로 내 정보를 알려줌
+                    if (channel === ch) sendPing(ch);
+                });
+                ch.on('broadcast', { event: 'bye' }, ({ payload }) => {
+                    if (!payload) return;
+                    delete members[payload.uid];
+                    removeRemote(payload.uid);
+                    if (channel === ch) renderLobby();
                 });
                 ch.on('broadcast', { event: 'pos' }, ({ payload }) => {
-                    if (channel === ch && payload) upsertRemote(payload);
+                    if (channel !== ch || !payload) return;
+                    notePing({ uid: payload.uid, host: members[payload.uid]?.host, joinedAt: members[payload.uid]?.joinedAt });
+                    upsertRemote(payload);
                 });
                 ch.on('broadcast', { event: 'start' }, ({ payload }) => {
                     if (channel !== ch || bridge.isHost || !payload) return;
@@ -1475,20 +1502,22 @@
                     }
                 });
 
-                const timer = setTimeout(() => finish(false, 'timeout'), 8000);
+                const timer = setTimeout(() => finish(false, 'timeout'), 9000);
 
                 ch.subscribe(async (status) => {
                     if (status === 'SUBSCRIBED') {
                         clearTimeout(timer);
+                        if (settled) return;
                         if (checkExists) {
-                            // 방장의 접속 정보를 받을 시간을 잠깐 기다림
-                            await new Promise(r => setTimeout(r, 1500));
-                            const state = ch.presenceState();
-                            const metas = Object.values(state).map(a => a[0]).filter(Boolean);
-                            if (!metas.some(m => m.host)) return finish(false, 'noroom');
-                            if (metas.length >= MAX_PLAYERS) return finish(false, 'full');
+                            // 방에 있는 사람들에게 "누구 있어요?"를 보내고 최대 3초 기다림
+                            for (let t = 0; t < 6 && !hostSeen; t++) {
+                                ch.send({ type: 'broadcast', event: 'whois', payload: { uid: myId } });
+                                await new Promise(r => setTimeout(r, 500));
+                            }
+                            if (!hostSeen) return finish(false, 'noroom');
+                            const others = Object.keys(members).filter(u => u !== myId).length;
+                            if (others >= MAX_PLAYERS) return finish(false, 'full');
                         }
-                        await ch.track({ uid: myId, host: hostFlag, joinedAt: Date.now() });
                         finish(true);
                     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
                         clearTimeout(timer);
@@ -1515,6 +1544,10 @@
             }
 
             channel = res.ch;
+            myMeta = { uid: myId, host: hostFlag, joinedAt: Date.now() };
+            notePing(myMeta);
+            sendPing(channel);
+            pingTimer = setInterval(() => { sendPing(channel); renderLobby(); }, 2000);
             bridge.isMultiplayer = true;
             bridge.isHost = hostFlag;
             bridge.roomCode = roomCode;
@@ -1591,7 +1624,7 @@
         });
 
         window.addEventListener('beforeunload', () => {
-            if (channel) { try { channel.untrack(); } catch (e) {} }
+            if (channel) { try { channel.send({ type: 'broadcast', event: 'bye', payload: { uid: myId } }); } catch (e) {} }
         });
 
         document.getElementById('create-room-btn').addEventListener('click', async () => {
