@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EarthCraft 3D - 마인크래프트 스타일 3D 샌드박스</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0f172a;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* 크로스헤어 */
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 22px;
+            height: 22px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 20;
+            transition: transform 0.1s ease;
+        }
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+        }
+        #crosshair::before {
+            top: 10px;
+            left: 0;
+            width: 22px;
+            height: 2px;
+        }
+        #crosshair::after {
+            top: 0;
+            left: 10px;
+            width: 2px;
+            height: 22px;
+        }
+        /* 저격소총 줌 스코프 */
+        #sniperScope {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 19;
+            display: none;
+            background: radial-gradient(circle, transparent 28%, rgba(0, 0, 0, 0.96) 30%);
+        }
+        #sniperScope::before, #sniperScope::after {
+            content: '';
+            position: absolute;
+            background: rgba(239, 68, 68, 0.75);
+        }
+        #sniperScope::before {
+            top: 50%;
+            left: 20%;
+            right: 20%;
+            height: 1px;
+        }
+        #sniperScope::after {
+            left: 50%;
+            top: 15%;
+            bottom: 15%;
+            width: 1px;
+        }
+        /* 채굴 진행 게이지 */
+        #miningProgressContainer {
+            position: fixed;
+            top: 54%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 3px;
+            overflow: hidden;
+            display: none;
+            z-index: 20;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        #miningProgressBar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #38bdf8, #4ade80);
+        }
+        /* 피격 붉은 비네팅 */
+        #damageFlash {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 18;
+            background: radial-gradient(circle, transparent 50%, rgba(220, 38, 38, 0.65) 100%);
+            opacity: 0;
+            transition: opacity 0.15s ease-out;
+        }
+        /* 인벤토리 슬롯 스타일 */
+        .inv-slot {
+            width: 48px;
+            height: 48px;
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px solid #475569;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        .inv-slot:hover {
+            border-color: #94a3b8;
+            background: rgba(51, 65, 85, 0.95);
+        }
+        .inv-slot.active-hotbar {
+            border-color: #facc15;
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+            transform: translateY(-2px);
+        }
+        .inv-slot.selected-craft {
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+        }
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D 렌더링 캔버스 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 피격 화면 효과 & 스코프 & 크로스헤어 -->
+    <div id="damageFlash"></div>
+    <div id="sniperScope"></div>
+    <div id="crosshair"></div>
+    <div id="miningProgressContainer"><div id="miningProgressBar"></div></div>
+
+    <!-- 상단 HUD (모드, 좌표, 조준 대상 정보, 알림 메시지) -->
+    <div class="fixed top-3 left-3 z-20 flex flex-col gap-1.5 pointer-events-none">
+        <div class="flex items-center gap-2 bg-slate-900/75 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-700/80 text-white text-xs shadow-lg">
+            <span id="modeBadge" class="px-2 py-0.5 rounded font-bold bg-emerald-600 text-white">서바이벌 모드</span>
+            <span id="flyBadge" class="hidden px-2 py-0.5 rounded font-bold bg-sky-500 text-white">비행 중</span>
+            <span id="timeBadge" class="px-2 py-0.5 rounded font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">☀️ 낮</span>
+            <span id="coordsText" class="text-slate-300 font-mono">X: 0 Y: 0 Z: 0</span>
+        </div>
+        <div id="targetInfoBox" class="hidden bg-slate-900/85 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-700/80 text-slate-200 text-xs w-fit shadow-md">
+            조준: <span id="targetName" class="font-bold text-amber-300">잔디 블록</span>
+            <span id="targetActionHint" class="ml-2 text-[11px] text-emerald-300 font-bold"></span>
+        </div>
+    </div>
+
+    <!-- 우측 상단 단축키 힌트 -->
+    <div class="fixed top-3 right-3 z-20 bg-slate-900/75 backdrop-blur-md px-3 py-2 rounded-lg border border-slate-700/70 text-slate-300 text-[11px] leading-relaxed pointer-events-none hidden sm:block">
+        <div><strong class="text-rose-400">마우스 좌클릭:</strong> 블록 파괴 / 공격 / 발사</div>
+        <div><strong class="text-emerald-400">마우스 우클릭:</strong> 블록 설치 / 블록 작동 (제작대·문·상자·TNT)</div>
+        <div><strong class="text-sky-400">Shift + 우클릭:</strong> 작동 블록 위에 블록 설치 | <strong class="text-white">F:</strong> 우클릭 보조</div>
+        <div><strong class="text-white">E:</strong> 인벤토리 & 제작 | <strong class="text-white">M:</strong> 모드 전환 | <strong class="text-white">R:</strong> 재장전</div>
+        <div><strong class="text-amber-300">G:</strong> 아이템 1개 버리기 (<strong class="text-amber-300">Shift+G:</strong> 전체 버리기) | <strong class="text-white">Space x2:</strong> 비행</div>
+    </div>
+
+    <!-- 중앙 토스트 알림 -->
+    <div id="toastMessage" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 bg-slate-900/90 text-amber-300 border border-amber-500/50 px-4 py-1.5 rounded-full text-sm font-bold shadow-xl opacity-0 transition-opacity duration-200 pointer-events-none">
+        알림 메시지
+    </div>
+
+    <!-- 하단 HUD (체력, 허기, 총기 탄약, 핫바 1~9) -->
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 w-full max-w-xl px-2 pointer-events-none">
+        <!-- 현재 선택 아이템 이름 & 탄약 표시 -->
+        <div class="flex items-center justify-between w-full px-2">
+            <div id="heldItemName" class="bg-slate-900/80 text-white text-xs font-bold px-3 py-1 rounded-md border border-slate-700">
+                손 (빈 슬롯)
+            </div>
+            <div id="ammoHud" class="hidden bg-slate-900/85 text-amber-400 text-xs font-mono font-bold px-3 py-1 rounded-md border border-amber-500/40">
+                탄약: <span id="ammoCount">12 / 12</span>
+            </div>
+        </div>
+
+        <!-- 서바이벌 상태바 (체력 & 허기) -->
+        <div id="survivalBars" class="flex items-center justify-between w-full gap-3 px-1">
+            <div class="flex-1 bg-slate-900/80 p-1.5 rounded-lg border border-slate-700/80 flex items-center gap-2">
+                <span class="text-rose-500 text-xs font-black">❤️ HP</span>
+                <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="hpBar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-150" style="width: 100%;"></div>
+                </div>
+                <span id="hpText" class="text-[11px] text-white font-mono font-bold">100</span>
+            </div>
+            <div class="flex-1 bg-slate-900/80 p-1.5 rounded-lg border border-slate-700/80 flex items-center gap-2">
+                <span class="text-amber-500 text-xs font-black">🍖 허기</span>
+                <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="hungerBar" class="h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-150" style="width: 100%;"></div>
+                </div>
+                <span id="hungerText" class="text-[11px] text-white font-mono font-bold">100</span>
+            </div>
+        </div>
+
+        <!-- 핫바 슬롯 1~9 -->
+        <div id="hotbarContainer" class="flex items-center justify-center gap-1 sm:gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-slate-700 shadow-2xl pointer-events-auto">
+            <!-- JS로 9개 슬롯 동적 생성 -->
+        </div>
+    </div>
+
+    <!-- 인벤토리 및 제작대 모달 (E 키 또는 제작대 우클릭) -->
+    <div id="inventoryModal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden text-white">
+            <!-- 모달 헤더 -->
+            <div class="flex items-center justify-between px-5 py-3 bg-slate-800/90 border-b border-slate-700">
+                <div class="flex items-center gap-3">
+                    <h2 id="craftingModalTitle" class="text-lg font-black text-amber-400">🎒 인벤토리 & 기본 제작 (2x2)</h2>
+                    <span id="creativeCatalogHint" class="hidden text-xs bg-sky-600/30 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded">크리에이티브: 우측 도감 클릭 시 즉시 획득</span>
+                </div>
+                <button id="closeInventoryBtn" class="px-3 py-1 bg-rose-600 hover:bg-rose-500 rounded-lg text-xs font-bold transition">닫기 (ESC / E)</button>
+            </div>
+
+            <!-- 모달 본문 -->
+            <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- 좌측: 제작 그리드 및 플레이어 인벤토리 (7칸) -->
+                <div class="lg:col-span-7 flex flex-col gap-4">
+                    <!-- 제작 영역 -->
+                    <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/80">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-300">🔨 제작대 슬롯 (아이템 클릭 후 배치 또는 우측 레시피 클릭)</span>
+                            <button id="clearCraftGridBtn" class="text-[11px] text-slate-400 hover:text-white underline">재료 회수</button>
+                        </div>
+                        <div class="flex items-center justify-center gap-4 py-2">
+                            <!-- 2x2 또는 3x3 그리드 -->
+                            <div id="craftGrid" class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-2 rounded-lg border border-slate-700">
+                                <!-- JS 동적 생성 -->
+                            </div>
+                            <div class="text-2xl text-slate-400 font-black">➔</div>
+                            <!-- 제작 결과물 슬롯 -->
+                            <div class="flex flex-col items-center gap-1">
+                                <div id="craftResultSlot" class="inv-slot !w-14 !h-14 !border-amber-500/70 bg-slate-950" title="클릭하여 제작 완료"></div>
+                                <span id="craftResultLabel" class="text-[11px] text-amber-300 font-bold">결과물</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 플레이어 인벤토리 (27칸 + 핫바 9칸) -->
+                    <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/80">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-300">📦 내 인벤토리 (클릭하여 선택 후 다른 슬롯 클릭 시 이동)</span>
+                            <span id="selectedCursorInfo" class="text-xs text-sky-400 font-bold"></span>
+                        </div>
+                        <div id="mainInventoryGrid" class="grid grid-cols-9 gap-1.5 mb-3">
+                            <!-- 27개 슬롯 -->
+                        </div>
+                        <div class="text-[11px] text-slate-400 mb-1">단축바 (1 ~ 9번)</div>
+                        <div id="modalHotbarGrid" class="grid grid-cols-9 gap-1.5">
+                            <!-- 9개 슬롯 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 우측: 제작 레시피 북 & 전체 아이템 도감 (5칸) -->
+                <div class="lg:col-span-5 bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/80 flex flex-col h-[460px]">
+                    <div class="flex items-center gap-2 mb-2.5 border-b border-slate-700 pb-2">
+                        <button id="tabRecipesBtn" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white">📜 제작 레시피 북</button>
+                        <button id="tabCatalogBtn" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600">🌍 지구 광석/무기 도감</button>
+                    </div>
+                    <div id="recipeListContainer" class="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-1">
+                        <!-- 레시피 목록 또는 전체 아이템 도감 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 시작 / 일시정지 오버레이 메뉴 -->
+    <div id="pauseOverlay" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-lg w-full p-6 text-center text-white">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold mb-2">
+                3D FIRST-PERSON SANDBOX
+            </div>
+            <h1 class="text-3xl font-black tracking-tight text-white mb-1">🌍 EarthCraft 3D</h1>
+            <p class="text-slate-400 text-xs mb-5">지구의 모든 광석 채굴 · 3x3 제작대 · 현대 화기 및 근접 전투</p>
+
+            <!-- 게임 모드 선택 카드 -->
+            <div class="grid grid-cols-2 gap-3 mb-5 text-left">
+                <button id="selectSurvivalBtn" class="p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-950/40 hover:bg-emerald-900/50 transition">
+                    <div class="text-sm font-black text-emerald-400 mb-1">⚔️ 서바이벌 모드</div>
+                    <p class="text-[11px] text-slate-300 leading-snug">자원 채굴, 허기/체력 관리, 제작대를 통한 무기 제작 및 몬스터 사냥</p>
+                </button>
+                <button id="selectCreativeBtn" class="p-3.5 rounded-xl border-2 border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition">
+                    <div class="text-sm font-black text-sky-400 mb-1">🕊️ 크리에이티브 모드</div>
+                    <p class="text-[11px] text-slate-300 leading-snug">무한 블록/총기, 자유 비행(Space 2번), 무적 상태로 자유로운 건축</p>
+                </button>
+            </div>
+
+            <!-- 조작 가이드 요약 -->
+            <div class="bg-slate-800/70 rounded-xl p-3 text-left text-xs text-slate-300 mb-5 space-y-1 border border-slate-700/70">
+                <div>• <strong class="text-amber-300">이동 / 점프 / 비행:</strong> WASD 이동, Space 점프 (크리에이티브 2번 연속 비행), Shift 달리기/하강</div>
+                <div>• <strong class="text-rose-400">마우스 좌클릭 (1번/홀드):</strong> 블록 파괴(채굴) / 근접 공격 / 총기 발사</div>
+                <div>• <strong class="text-emerald-400">마우스 우클릭 (보조 F키):</strong> 블록 설치 / 블록 작동 (제작대·문·상자·TNT) / 저격 줌</div>
+                <div>• <strong class="text-sky-300">Shift + 우클릭:</strong> 제작대나 상자 위에도 블록 겹쳐 설치 가능</div>
+                <div>• <strong class="text-amber-300">제작 & 인벤토리:</strong> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white">E</kbd> 키 또는 설치한 <strong>제작대 블록</strong> 우클릭</div>
+            </div>
+
+            <button id="startGameBtn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base shadow-lg shadow-emerald-500/25 transition transform active:scale-98">
+                ▶ 게임 시작 / 계속하기
+            </button>
+            <button id="resetWorldBtn" class="mt-2.5 w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                🔄 새로운 월드 생성 (초기화)
+            </button>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * EarthCraft 3D - 마인크래프트 스타일 3D 1인칭 샌드박스 웹 게임
+     * 단일 파일 완전 구현 (Three.js + Web Audio API + 절차적 텍스처 & 지형)
+     * ============================================================================
+     */
+
+    // ============================================================================
+    // 1. 웹 오디오 API (Web Audio API) 절차적 사운드 합성기
+    // ============================================================================
+    class SoundEngine {
+        constructor() {
+            this.ctx = null;
+        }
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+        playTone(freq, type, duration, vol = 0.2, slideFreq = null) {
+            if (!this.ctx) return;
+            try {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if (slideFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), this.ctx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            } catch (e) {}
+        }
+        playNoise(duration, vol = 0.25, filterFreq = 1000) {
+            if (!this.ctx) return;
+            try {
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(filterFreq, this.ctx.currentTime);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start();
+            } catch (e) {}
+        }
+        playMine() {
+            this.init();
+            this.playTone(180 + Math.random() * 60, 'square', 0.08, 0.12, 90);
+        }
+        playBreak() {
+            this.init();
+            this.playNoise(0.16, 0.25, 900);
+            this.playTone(140, 'triangle', 0.14, 0.2, 55);
+        }
+        playPlace() {
+            this.init();
+            this.playTone(260, 'sine', 0.09, 0.2, 380);
+        }
+        playInteract(isOpen = true) {
+            this.init();
+            this.playTone(isOpen ? 330 : 440, 'triangle', 0.12, 0.22, isOpen ? 480 : 290);
+        }
+        playGunshot(type) {
+            this.init();
+            if (type === 'pistol') {
+                this.playNoise(0.15, 0.35, 2200);
+                this.playTone(320, 'sawtooth', 0.12, 0.25, 60);
+            } else if (type === 'rifle') {
+                this.playNoise(0.14, 0.38, 2600);
+                this.playTone(280, 'sawtooth', 0.1, 0.28, 50);
+            } else if (type === 'shotgun') {
+                this.playNoise(0.32, 0.55, 1400);
+                this.playTone(150, 'square', 0.25, 0.35, 35);
+            } else if (type === 'sniper') {
+                this.playNoise(0.38, 0.6, 3200);
+                this.playTone(450, 'sawtooth', 0.28, 0.35, 40);
+            } else if (type === 'rpg') {
+                this.playNoise(0.55, 0.5, 800);
+                this.playTone(120, 'sawtooth', 0.5, 0.3, 40);
+            }
+        }
+        playExplosion() {
+            this.init();
+            this.playNoise(0.75, 0.7, 550);
+            this.playTone(95, 'sawtooth', 0.65, 0.5, 22);
+        }
+        playSwing() {
+            this.init();
+            this.playNoise(0.12, 0.18, 1600);
+            this.playTone(220, 'sine', 0.1, 0.12, 110);
+        }
+        playHit() {
+            this.init();
+            this.playTone(130, 'sawtooth', 0.12, 0.25, 65);
+        }
+        playCraft() {
+            this.init();
+            this.playTone(523.25, 'triangle', 0.1, 0.2);
+            setTimeout(() => this.playTone(659.25, 'triangle', 0.15, 0.2), 80);
+        }
+    }
+    const sound = new SoundEngine();
+
+    // ============================================================================
+    // 2. 아이템 / 블록 / 지구 광석 / 총기 / 근접무기 데이터베이스
+    // ============================================================================
+    const ITEMS = {
+        // --- 기본 블록 (실제 자연 색감 적용) ---
+        grass: { id: 'grass', name: '잔디 블록', category: 'block', hardness: 0.6, color: '#5d8a3c', topColor: '#5d8a3c', sideColor: '#6b4c35', icon: '🟩', stack: 64 },
+        dirt: { id: 'dirt', name: '흙 블록', category: 'block', hardness: 0.5, color: '#6b4c35', icon: '🟫', stack: 64 },
+        stone: { id: 'stone', name: '돌', category: 'block', hardness: 1.5, color: '#7c8187', icon: '🪨', stack: 64 },
+        cobblestone: { id: 'cobblestone', name: '조약돌', category: 'block', hardness: 1.4, color: '#666b70', icon: '🧱', stack: 64 },
+        wood: { id: 'wood', name: '참나무 원목', category: 'block', hardness: 1.0, color: '#5c4028', topColor: '#a68256', icon: '🪵', stack: 64 },
+        planks: { id: 'planks', name: '나무 판자', category: 'block', hardness: 0.8, color: '#b58d58', icon: '🟨', stack: 64 },
+        leaves: { id: 'leaves', name: '나뭇잎', category: 'block', hardness: 0.2, color: '#3b6628', icon: '🌿', stack: 64 },
+        sand: { id: 'sand', name: '모래', category: 'block', hardness: 0.5, color: '#dfd3a7', icon: '🏖️', stack: 64 },
+        glass: { id: 'glass', name: '유리 블록', category: 'block', hardness: 0.3, color: '#d8eef8', transparent: true, icon: '🪟', stack: 64 },
+        brick: { id: 'brick', name: '붉은 벽돌', category: 'block', hardness: 1.8, color: '#9c4338', icon: '🧱', stack: 64 },
+        crafting_table: { id: 'crafting_table', name: '제작대 (3x3)', category: 'block', hardness: 1.0, color: '#8f6239', topColor: '#b58d58', icon: '🛠️', stack: 64, interactable: true, actionText: '[우클릭] 3x3 제작대 열기' },
+        door_closed: { id: 'door_closed', name: '참나무 문', category: 'block', hardness: 1.0, color: '#7a5230', icon: '🚪', stack: 64, interactable: true, actionText: '[우클릭] 문 열기' },
+        door_open: { id: 'door_open', name: '열린 참나무 문', category: 'block', hardness: 1.0, color: '#694527', transparent: true, nonSolid: true, drop: 'door_closed', icon: '🚪', stack: 64, interactable: true, actionText: '[우클릭] 문 닫기' },
+        supply_crate: { id: 'supply_crate', name: '보급 상자 (전리품)', category: 'block', hardness: 1.2, color: '#9c6f3e', icon: '🧰', stack: 64, interactable: true, actionText: '[우클릭] 보급 상자 열기' },
+        furnace: { id: 'furnace', name: '용광로 (광석 제련)', category: 'block', hardness: 1.6, color: '#63676c', icon: '🔥', stack: 64, interactable: true, actionText: '[우클릭] 광석 즉시 제련' },
+        tnt: { id: 'tnt', name: 'TNT 폭탄 블록', category: 'block', hardness: 0.4, color: '#b83228', topColor: '#d9d4c7', icon: '🧨', stack: 64, interactable: true, actionText: '[우클릭] TNT 점화' },
+
+        // --- 지구의 모든 광석 블록 (실제 암석 모암 + 광물 결정 색감) ---
+        coal_ore: { id: 'coal_ore', name: '석탄 광석', category: 'ore_block', hardness: 1.8, color: '#73787e', oreColor: '#1f2226', drop: 'coal', icon: '⚫', stack: 64 },
+        iron_ore: { id: 'iron_ore', name: '철 광석', category: 'ore_block', hardness: 2.2, color: '#73787e', oreColor: '#c99e82', drop: 'iron_ingot', icon: '🪨', stack: 64 },
+        copper_ore: { id: 'copper_ore', name: '구리 광석', category: 'ore_block', hardness: 2.0, color: '#73787e', oreColor: '#c86d3b', drop: 'copper_ingot', icon: '🟠', stack: 64 },
+        gold_ore: { id: 'gold_ore', name: '금 광석', category: 'ore_block', hardness: 2.4, color: '#73787e', oreColor: '#e6b832', drop: 'gold_ingot', icon: '🟡', stack: 64 },
+        silver_ore: { id: 'silver_ore', name: '은 광석', category: 'ore_block', hardness: 2.3, color: '#73787e', oreColor: '#cfd6de', drop: 'silver_ingot', icon: '⚪', stack: 64 },
+        titanium_ore: { id: 'titanium_ore', name: '티타늄 광석', category: 'ore_block', hardness: 3.2, color: '#5c6168', oreColor: '#8d96a0', drop: 'titanium_ingot', icon: '🛡️', stack: 64 },
+        uranium_ore: { id: 'uranium_ore', name: '우라늄 광석', category: 'ore_block', hardness: 3.5, color: '#565b61', oreColor: '#7cb538', drop: 'uranium', icon: '☢️', stack: 64 },
+        diamond_ore: { id: 'diamond_ore', name: '다이아몬드 광석', category: 'ore_block', hardness: 3.0, color: '#5c6168', oreColor: '#5ec8e5', drop: 'diamond', icon: '💎', stack: 64 },
+        emerald_ore: { id: 'emerald_ore', name: '에메랄드 광석', category: 'ore_block', hardness: 3.0, color: '#5c6168', oreColor: '#2ba866', drop: 'emerald', icon: '💚', stack: 64 },
+        ruby_ore: { id: 'ruby_ore', name: '루비 광석', category: 'ore_block', hardness: 2.9, color: '#5c6168', oreColor: '#c9384e', drop: 'ruby', icon: '❤️', stack: 64 },
+        sapphire_ore: { id: 'sapphire_ore', name: '사파이어 광석', category: 'ore_block', hardness: 2.9, color: '#5c6168', oreColor: '#2e5cb8', drop: 'sapphire', icon: '💙', stack: 64 },
+        lithium_ore: { id: 'lithium_ore', name: '리튬 광석', category: 'ore_block', hardness: 2.5, color: '#6e7379', oreColor: '#c98bb9', drop: 'lithium', icon: '🔋', stack: 64 },
+        platinum_ore: { id: 'platinum_ore', name: '백금 광석', category: 'ore_block', hardness: 3.4, color: '#5c6168', oreColor: '#e5eaef', drop: 'platinum_ingot', icon: '✨', stack: 64 },
+
+        // --- 제련된 광물 / 재료 아이템 ---
+        stick: { id: 'stick', name: '나무 막대기', category: 'material', color: '#a16207', icon: '🥢', stack: 64 },
+        coal: { id: 'coal', name: '석탄', category: 'material', color: '#1e293b', icon: '⚫', stack: 64 },
+        iron_ingot: { id: 'iron_ingot', name: '철 주괴', category: 'material', color: '#cbd5e1', icon: '🔩', stack: 64 },
+        copper_ingot: { id: 'copper_ingot', name: '구리 주괴', category: 'material', color: '#ea580c', icon: '🥉', stack: 64 },
+        gold_ingot: { id: 'gold_ingot', name: '금 주괴', category: 'material', color: '#facc15', icon: '🥇', stack: 64 },
+        silver_ingot: { id: 'silver_ingot', name: '은 주괴', category: 'material', color: '#f1f5f9', icon: '🥈', stack: 64 },
+        titanium_ingot: { id: 'titanium_ingot', name: '티타늄 합금', category: 'material', color: '#94a3b8', icon: '⚙️', stack: 64 },
+        uranium: { id: 'uranium', name: '농축 우라늄', category: 'material', color: '#84cc16', icon: '☢️', stack: 64 },
+        diamond: { id: 'diamond', name: '다이아몬드', category: 'material', color: '#38bdf8', icon: '💎', stack: 64 },
+        emerald: { id: 'emerald', name: '에메랄드', category: 'material', color: '#10b981', icon: '💚', stack: 64 },
+        ruby: { id: 'ruby', name: '루비', category: 'material', color: '#f43f5e', icon: '❤️', stack: 64 },
+        sapphire: { id: 'sapphire', name: '사파이어', category: 'material', color: '#2563eb', icon: '💙', stack: 64 },
+        lithium: { id: 'lithium', name: '리튬 배터리 코어', category: 'material', color: '#f472b6', icon: '🔋', stack: 64 },
+        platinum_ingot: { id: 'platinum_ingot', name: '백금 주괴', category: 'material', color: '#f8fafc', icon: '👑', stack: 64 },
+        gunpowder: { id: 'gunpowder', name: '화약', category: 'material', color: '#64748b', icon: '💥', stack: 64 },
+        ammo_box: { id: 'ammo_box', name: '범용 탄약 팩', category: 'material', color: '#eab308', icon: '📦', stack: 64 },
+        apple: { id: 'apple', name: '황금 사과 (체력/허기 회복)', category: 'food', heal: 35, hunger: 40, color: '#facc15', icon: '🍎', stack: 16 },
+
+        // --- 도구 (곡괭이: 채굴 속도 증가) ---
+        wood_pickaxe: { id: 'wood_pickaxe', name: '나무 곡괭이', category: 'tool', miningSpeed: 2.0, damage: 6, color: '#ca8a04', icon: '⛏️', stack: 1 },
+        iron_pickaxe: { id: 'iron_pickaxe', name: '철 곡괭이', category: 'tool', miningSpeed: 3.5, damage: 9, color: '#cbd5e1', icon: '⛏️', stack: 1 },
+        diamond_pickaxe: { id: 'diamond_pickaxe', name: '다이아몬드 곡괭이', category: 'tool', miningSpeed: 6.0, damage: 12, color: '#38bdf8', icon: '⛏️', stack: 1 },
+        titanium_pickaxe: { id: 'titanium_pickaxe', name: '티타늄 드릴 곡괭이', category: 'tool', miningSpeed: 10.0, damage: 15, color: '#94a3b8', icon: '⚡', stack: 1 },
+
+        // --- 근접 무기 ---
+        wood_sword: { id: 'wood_sword', name: '나무 검', category: 'melee', damage: 14, range: 3.5, cooldown: 0.4, color: '#ca8a04', icon: '🗡️', stack: 1 },
+        iron_sword: { id: 'iron_sword', name: '철 검', category: 'melee', damage: 24, range: 3.8, cooldown: 0.35, color: '#e2e8f0', icon: '⚔️', stack: 1 },
+        diamond_sword: { id: 'diamond_sword', name: '다이아몬드 검', category: 'melee', damage: 38, range: 4.0, cooldown: 0.3, color: '#38bdf8', icon: '🗡️', stack: 1 },
+        titanium_axe: { id: 'titanium_axe', name: '티타늄 전투 도끼', category: 'melee', damage: 52, range: 4.2, cooldown: 0.45, color: '#f43f5e', icon: '🪓', stack: 1 },
+
+        // --- 총기류 ---
+        pistol: { id: 'pistol', name: '전술 권총 (Pistol)', category: 'gun', gunType: 'pistol', damage: 22, fireRate: 0.25, magSize: 12, reloadTime: 1.2, pellets: 1, spread: 0.015, color: '#475569', icon: '🔫', stack: 1 },
+        rifle: { id: 'rifle', name: '돌격소총 (AK-47)', category: 'gun', gunType: 'rifle', damage: 26, fireRate: 0.11, magSize: 30, reloadTime: 1.6, pellets: 1, spread: 0.025, auto: true, color: '#1e293b', icon: '🔫', stack: 1 },
+        shotgun: { id: 'shotgun', name: '전투 산탄총 (Shotgun)', category: 'gun', gunType: 'shotgun', damage: 16, fireRate: 0.75, magSize: 8, reloadTime: 1.8, pellets: 7, spread: 0.09, color: '#78350f', icon: '💥', stack: 1 },
+        sniper: { id: 'sniper', name: '대물 저격소총 (우클릭 줌)', category: 'gun', gunType: 'sniper', damage: 95, fireRate: 1.1, magSize: 5, reloadTime: 2.0, pellets: 1, spread: 0.001, zoom: true, color: '#0f172a', icon: '🎯', stack: 1 },
+        rpg: { id: 'rpg', name: '우라늄 로켓 런처 (RPG)', category: 'gun', gunType: 'rpg', damage: 150, fireRate: 1.4, magSize: 3, reloadTime: 2.2, pellets: 1, spread: 0.01, explosive: true, color: '#3f6212', icon: '🚀', stack: 1 }
+    };
+
+    // 제작 레시피 목록 (2x2 기본 제작 및 3x3 제작대 레시피)
+    const RECIPES = [
+        { result: 'planks', count: 4, reqTable: false, pattern: ['wood'] },
+        { result: 'stick', count: 4, reqTable: false, pattern: ['planks', 'planks'] },
+        { result: 'crafting_table', count: 1, reqTable: false, pattern: ['planks', 'planks', 'planks', 'planks'] },
+        { result: 'door_closed', count: 2, reqTable: false, pattern: ['planks', 'planks', 'planks', 'stick'] },
+        { result: 'supply_crate', count: 1, reqTable: false, pattern: ['planks', 'iron_ingot', 'planks', 'wood'] },
+        { result: 'furnace', count: 1, reqTable: true, pattern: ['cobblestone', 'cobblestone', 'cobblestone', 'cobblestone', 'coal', 'cobblestone', 'cobblestone', 'cobblestone', 'cobblestone'] },
+        { result: 'gunpowder', count: 4, reqTable: false, pattern: ['coal', 'sand'] },
+        { result: 'ammo_box', count: 16, reqTable: false, pattern: ['copper_ingot', 'gunpowder'] },
+        { result: 'glass', count: 2, reqTable: false, pattern: ['sand', 'coal'] },
+        { result: 'apple', count: 2, reqTable: false, pattern: ['gold_ingot', 'leaves'] },
+
+        // 곡괭이 & 근접 무기
+        { result: 'wood_pickaxe', count: 1, reqTable: true, pattern: ['planks', 'planks', 'planks', null, 'stick', null, null, 'stick', null] },
+        { result: 'iron_pickaxe', count: 1, reqTable: true, pattern: ['iron_ingot', 'iron_ingot', 'iron_ingot', null, 'stick', null, null, 'stick', null] },
+        { result: 'diamond_pickaxe', count: 1, reqTable: true, pattern: ['diamond', 'diamond', 'diamond', null, 'stick', null, null, 'stick', null] },
+        { result: 'titanium_pickaxe', count: 1, reqTable: true, pattern: ['titanium_ingot', 'lithium', 'titanium_ingot', null, 'platinum_ingot', null, null, 'stick', null] },
+
+        { result: 'wood_sword', count: 1, reqTable: false, pattern: ['planks', 'planks', 'stick'] },
+        { result: 'iron_sword', count: 1, reqTable: true, pattern: [null, 'iron_ingot', null, null, 'iron_ingot', null, null, 'stick', null] },
+        { result: 'diamond_sword', count: 1, reqTable: true, pattern: [null, 'diamond', null, null, 'diamond', null, null, 'stick', null] },
+        { result: 'titanium_axe', count: 1, reqTable: true, pattern: ['titanium_ingot', 'ruby', 'titanium_ingot', 'titanium_ingot', 'stick', null, null, 'stick', null] },
+
+        // 총기류 및 특수 블록 (3x3 제작대)
+        { result: 'tnt', count: 2, reqTable: true, pattern: ['gunpowder', 'sand', 'gunpowder', 'sand', 'gunpowder', 'sand', 'gunpowder', 'sand', 'gunpowder'] },
+        { result: 'pistol', count: 1, reqTable: true, pattern: ['iron_ingot', 'iron_ingot', null, null, 'stick', 'gunpowder', null, null, null] },
+        { result: 'rifle', count: 1, reqTable: true, pattern: ['iron_ingot', 'titanium_ingot', 'iron_ingot', 'copper_ingot', 'gunpowder', 'planks', null, 'stick', null] },
+        { result: 'shotgun', count: 1, reqTable: true, pattern: ['iron_ingot', 'iron_ingot', 'silver_ingot', 'planks', 'gunpowder', 'planks', null, null, null] },
+        { result: 'sniper', count: 1, reqTable: true, pattern: ['sapphire', 'titanium_ingot', 'platinum_ingot', 'iron_ingot', 'diamond', 'iron_ingot', null, 'stick', null] },
+        { result: 'rpg', count: 1, reqTable: true, pattern: ['titanium_ingot', 'uranium', 'titanium_ingot', 'emerald', 'gunpowder', 'lithium', null, 'iron_ingot', null] }
+    ];
+
+    // ============================================================================
+    // 3. 절차적 캔버스 텍스처 생성기 (블록 & 광석 픽셀 아트 질감)
+    // ============================================================================
+    const textureCache = {};
+    const materialCache = {};
+
+    function createBlockTexture(baseHex, speckleHex = null, isTopGrass = false, isCrafting = false, isTNT = false, specialType = null) {
+        const key = `${baseHex}_${speckleHex}_${isTopGrass}_${isCrafting}_${isTNT}_${specialType}`;
+        if (textureCache[key]) return textureCache[key];
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 32;
+        canvas.height = 32;
+        const ctx = canvas.getContext('2d');
+
+        // 기본 배경색
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 32, 32);
+
+        // 자연스러운 암석/토양 입자 노이즈 추가
+        for (let y = 0; y < 32; y += 2) {
+            for (let x = 0; x < 32; x += 2) {
+                const rand = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+                const alpha = Math.abs(rand) * 0.22;
+                ctx.fillStyle = rand > 0 ? `rgba(255,250,240,${alpha * 0.7})` : `rgba(20,18,15,${alpha})`;
+                ctx.fillRect(x, y, 2, 2);
+            }
+        }
+
+        // 미세한 블록 경계 음영
+        ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(0.5, 0.5, 31, 31);
+
+        // 광석 반점 렌더링 (실제 광맥 결정 형태)
+        if (speckleHex) {
+            ctx.fillStyle = speckleHex;
+            const spots = [[5,6,4,3], [18,7,5,4], [8,19,5,4], [21,20,4,4], [13,13,3,3], [24,13,3,3]];
+            spots.forEach(([sx, sy, sw, sh]) => {
+                ctx.fillRect(sx, sy, sw, sh);
+                ctx.fillStyle = 'rgba(255,255,255,0.28)';
+                ctx.fillRect(sx, sy, 2, 1);
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.fillRect(sx, sy + sh - 1, sw, 1);
+                ctx.fillStyle = speckleHex;
+            });
+        }
+
+        // 잔디 블록 옆면 상단 실제 풀잎 띠
+        if (isTopGrass) {
+            ctx.fillStyle = '#5d8a3c';
+            ctx.fillRect(0, 0, 32, 7);
+            ctx.fillStyle = '#4a702e';
+            for (let x = 0; x < 32; x += 4) {
+                ctx.fillRect(x, 7, 2, (x % 8 === 0) ? 4 : 2);
+            }
+        }
+
+        // 나무 원목 세로 껍질 결 & 상단 나이테
+        if (specialType === 'wood_side') {
+            ctx.fillStyle = 'rgba(30, 18, 8, 0.28)';
+            for (let x = 2; x < 32; x += 5) {
+                ctx.fillRect(x, 0, 2, 32);
+            }
+        } else if (specialType === 'wood_top') {
+            ctx.strokeStyle = '#735330';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(4, 4, 24, 24);
+            ctx.strokeRect(9, 9, 14, 14);
+            ctx.fillStyle = '#634525';
+            ctx.fillRect(14, 14, 4, 4);
+        } else if (specialType === 'planks') {
+            ctx.fillStyle = 'rgba(55, 35, 15, 0.35)';
+            ctx.fillRect(0, 7, 32, 1);
+            ctx.fillRect(0, 15, 32, 1);
+            ctx.fillRect(0, 23, 32, 1);
+            ctx.fillRect(14, 0, 1, 7);
+            ctx.fillRect(6, 8, 1, 7);
+            ctx.fillRect(22, 16, 1, 7);
+            ctx.fillRect(10, 24, 1, 8);
+        } else if (specialType === 'cobble') {
+            ctx.strokeStyle = 'rgba(30, 32, 36, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(2, 2, 12, 10);
+            ctx.strokeRect(15, 2, 15, 12);
+            ctx.strokeRect(2, 13, 15, 17);
+            ctx.strokeRect(18, 15, 12, 15);
+        } else if (specialType === 'brick') {
+            ctx.fillStyle = '#cfc9be';
+            ctx.fillRect(0, 7, 32, 2);
+            ctx.fillRect(0, 15, 32, 2);
+            ctx.fillRect(0, 23, 32, 2);
+            ctx.fillRect(15, 0, 2, 7);
+            ctx.fillRect(7, 9, 2, 6);
+            ctx.fillRect(23, 9, 2, 6);
+            ctx.fillRect(15, 17, 2, 6);
+            ctx.fillRect(7, 25, 2, 7);
+        }
+
+        // 제작대 상단 격자 무늬
+        if (isCrafting) {
+            ctx.fillStyle = '#4a3219';
+            ctx.fillRect(4, 4, 24, 24);
+            ctx.fillStyle = '#c99e67';
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    ctx.fillRect(6 + c * 7, 6 + r * 7, 5, 5);
+                }
+            }
+        }
+
+        // TNT 줄무늬
+        if (isTNT) {
+            ctx.fillStyle = '#e8e4d8';
+            ctx.fillRect(0, 10, 32, 12);
+            ctx.fillStyle = '#1c1917';
+            ctx.font = 'bold 8px sans-serif';
+            ctx.fillText('TNT', 7, 19);
+        }
+
+        // 문 / 보급 상자 / 용광로 디테일
+        if (specialType === 'door') {
+            ctx.fillStyle = '#4a3018';
+            ctx.fillRect(4, 4, 10, 10);
+            ctx.fillRect(18, 4, 10, 10);
+            ctx.fillStyle = '#d4af37';
+            ctx.fillRect(25, 16, 3, 3);
+        } else if (specialType === 'crate') {
+            ctx.strokeStyle = '#5c3d1e';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(3, 3, 26, 26);
+            ctx.fillStyle = '#c4a459';
+            ctx.fillRect(13, 12, 6, 7);
+        } else if (specialType === 'furnace') {
+            ctx.fillStyle = '#1f2226';
+            ctx.fillRect(7, 15, 18, 12);
+            ctx.fillStyle = '#d96b27';
+            ctx.fillRect(9, 19, 14, 7);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        textureCache[key] = tex;
+        return tex;
+    }
+
+    function getBlockMaterial(blockId) {
+        if (materialCache[blockId]) return materialCache[blockId];
+        const info = ITEMS[blockId] || ITEMS.stone;
+
+        if (blockId === 'grass') {
+            const topMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#5d8a3c') });
+            const botMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#6b4c35') });
+            const sideMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#6b4c35', null, true) });
+            materialCache[blockId] = [sideMat, sideMat, topMat, botMat, sideMat, sideMat];
+        } else if (blockId === 'wood') {
+            const topMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#a68256', null, false, false, false, 'wood_top') });
+            const sideMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#5c4028', null, false, false, false, 'wood_side') });
+            materialCache[blockId] = [sideMat, sideMat, topMat, topMat, sideMat, sideMat];
+        } else if (blockId === 'planks') {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({ map: createBlockTexture('#b58d58', null, false, false, false, 'planks') });
+        } else if (blockId === 'cobblestone') {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({ map: createBlockTexture('#666b70', null, false, false, false, 'cobble') });
+        } else if (blockId === 'brick') {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({ map: createBlockTexture('#9c4338', null, false, false, false, 'brick') });
+        } else if (blockId === 'crafting_table') {
+            const topMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#8f6239', null, false, true) });
+            const sideMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#7a5230', null, false, false, false, 'planks') });
+            materialCache[blockId] = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+        } else if (blockId === 'tnt') {
+            const topMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#b83228') });
+            const sideMat = new THREE.MeshLambertMaterial({ map: createBlockTexture('#b83228', null, false, false, true) });
+            materialCache[blockId] = [sideMat, sideMat, topMat, topMat, sideMat, sideMat];
+        } else if (blockId === 'door_closed') {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({ map: createBlockTexture('#7a5230', null, false, false, false, 'door') });
+        } else if (blockId === 'door_open') {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({
+                map: createBlockTexture('#694527', null, false, false, false, 'door'),
+                transparent: true,
+                opacity: 0.35
+            });
+        } else if (blockId === 'supply_crate') {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({ map: createBlockTexture('#9c6f3e', null, false, false, false, 'crate') });
+        } else if (blockId === 'furnace') {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({ map: createBlockTexture('#63676c', null, false, false, false, 'furnace') });
+        } else if (info.transparent) {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({
+                map: createBlockTexture(info.color, '#ffffff'),
+                transparent: true,
+                opacity: 0.55
+            });
+        } else {
+            materialCache[blockId] = new THREE.MeshLambertMaterial({
+                map: createBlockTexture(info.color, info.oreColor || null)
+            });
+        }
+        return materialCache[blockId];
+    }
+
+    // ============================================================================
+    // 4. 전역 게임 상태 및 Three.js 씬 설정
+    // ============================================================================
+    const WORLD_SIZE = 44; // -22 ~ +21 (충분한 탐험과 높은 FPS 보장)
+    const WORLD_HEIGHT = 28;
+    const HALF_WORLD = WORLD_SIZE / 2;
+
+    const gameState = {
+        mode: 'survival', // 'survival' | 'creative'
+        isPlaying: false,
+        isInventoryOpen: false,
+        isCraftingTableOpen: false,
+        isFlying: false,
+        isZooming: false,
+        hp: 100,
+        maxHp: 100,
+        hunger: 100,
+        maxHunger: 100,
+        selectedHotbar: 0,
+        inventory: new Array(36).fill(null), // 0~8: 핫바, 9~35: 메인 인벤토리
+        craftGrid: new Array(9).fill(null),
+        selectedSlotIndex: null, // 인벤토리 이동용 선택 슬롯
+        ammo: {
+            pistol: 12,
+            rifle: 30,
+            shotgun: 8,
+            sniper: 5,
+            rpg: 3
+        },
+        isReloading: false,
+        lastShotTime: 0,
+        lastMeleeTime: 0,
+        miningProgress: 0,
+        miningTargetKey: null,
+        isMouseDownLeft: false,
+        worldTime: 0 // 낮/밤 주기용 타이머
+    };
+
+    // 초기 서바이벌 아이템 지급
+    function initStartingInventory() {
+        gameState.inventory.fill(null);
+        gameState.inventory[0] = { id: 'wood_pickaxe', count: 1 };
+        gameState.inventory[1] = { id: 'wood_sword', count: 1 };
+        gameState.inventory[2] = { id: 'pistol', count: 1 };
+        gameState.inventory[3] = { id: 'crafting_table', count: 1 };
+        gameState.inventory[4] = { id: 'planks', count: 24 };
+        gameState.inventory[5] = { id: 'cobblestone', count: 24 };
+        gameState.inventory[6] = { id: 'door_closed', count: 2 };
+        gameState.inventory[7] = { id: 'ammo_box', count: 32 };
+        gameState.inventory[8] = { id: 'apple', count: 4 };
+    }
+
+    // Three.js 기본 구성
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#7dd3fc');
+    scene.fog = new THREE.FogExp2('#7dd3fc', 0.016);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 150);
+    scene.add(camera);
+
+    // 조명 설정
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.65);
+    dirLight.position.set(30, 60, 25);
+    scene.add(dirLight);
+
+    // 블록 조준 와이어프레임 하이라이트
+    const highlightGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01));
+    const highlightMat = new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 2 });
+    const blockHighlight = new THREE.LineSegments(highlightGeo, highlightMat);
+    blockHighlight.visible = false;
+    scene.add(blockHighlight);
+
+    // ============================================================================
+    // 5. 1인칭 손/무기/블록 3D 뷰모델 (카메라 우측 하단 부착)
+    // ============================================================================
+    const handGroup = new THREE.Group();
+    handGroup.position.set(0.42, -0.34, -0.62);
+    camera.add(handGroup);
+
+    const muzzleFlashMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    muzzleFlashMesh.position.set(0, 0.06, -0.55);
+    muzzleFlashMesh.visible = false;
+    handGroup.add(muzzleFlashMesh);
+
+    let currentHeldMesh = null;
+    let swingAnimProgress = 0;
+    let recoilOffset = 0;
+
+    function updateHeldItemVisual() {
+        if (currentHeldMesh) {
+            handGroup.remove(currentHeldMesh);
+            currentHeldMesh = null;
+        }
+        const slot = gameState.inventory[gameState.selectedHotbar];
+        const item = slot ? ITEMS[slot.id] : null;
+
+        // UI 이름 & 탄약 표시 갱신
+        const nameEl = document.getElementById('heldItemName');
+        const ammoHud = document.getElementById('ammoHud');
+        const ammoCountEl = document.getElementById('ammoCount');
+
+        if (!item) {
+            nameEl.textContent = '맨손';
+            ammoHud.classList.add('hidden');
+            // 맨손 블록 모델
+            const arm = new THREE.Mesh(
+                new THREE.BoxGeometry(0.16, 0.16, 0.45),
+                new THREE.MeshLambertMaterial({ color: '#fDBA74' })
+            );
+            currentHeldMesh = arm;
+            handGroup.add(currentHeldMesh);
+            return;
+        }
+
+        nameEl.textContent = `${item.icon} ${item.name}`;
+
+        if (item.category === 'gun') {
+            ammoHud.classList.remove('hidden');
+            const curAmmo = gameState.ammo[item.gunType] || 0;
+            ammoCountEl.textContent = gameState.isReloading ? '재장전 중...' : `${curAmmo} / ${item.magSize}`;
+
+            // 총기 3D 모델 구성
+            const gunModel = new THREE.Group();
+            const bodyLen = item.gunType === 'sniper' ? 0.85 : (item.gunType === 'rifle' || item.gunType === 'rpg' ? 0.68 : 0.36);
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(0.09, 0.12, bodyLen),
+                new THREE.MeshLambertMaterial({ color: item.color })
+            );
+            const grip = new THREE.Mesh(
+                new THREE.BoxGeometry(0.08, 0.18, 0.09),
+                new THREE.MeshLambertMaterial({ color: '#1e293b' })
+            );
+            grip.position.set(0, -0.11, 0.08);
+            grip.rotation.x = 0.25;
+            gunModel.add(body, grip);
+
+            if (item.gunType === 'sniper') {
+                const scope = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.03, 0.03, 0.28, 8),
+                    new THREE.MeshLambertMaterial({ color: '#020617' })
+                );
+                scope.rotation.x = Math.PI / 2;
+                scope.position.set(0, 0.09, -0.05);
+                gunModel.add(scope);
+            }
+            currentHeldMesh = gunModel;
+        } else if (item.category === 'melee' || item.category === 'tool') {
+            ammoHud.classList.add('hidden');
+            const weaponModel = new THREE.Group();
+            const handle = new THREE.Mesh(
+                new THREE.BoxGeometry(0.04, 0.48, 0.04),
+                new THREE.MeshLambertMaterial({ color: '#78350f' })
+            );
+            handle.rotation.x = -0.4;
+            weaponModel.add(handle);
+
+            if (item.category === 'tool') {
+                const head = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.34, 0.06, 0.06),
+                    new THREE.MeshLambertMaterial({ color: item.color })
+                );
+                head.position.set(0, 0.2, -0.08);
+                head.rotation.x = -0.4;
+                weaponModel.add(head);
+            } else {
+                const blade = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.06, 0.42, 0.02),
+                    new THREE.MeshLambertMaterial({ color: item.color })
+                );
+                blade.position.set(0, 0.34, -0.14);
+                blade.rotation.x = -0.4;
+                weaponModel.add(blade);
+            }
+            currentHeldMesh = weaponModel;
+        } else if (item.category === 'block' || item.category === 'ore_block') {
+            ammoHud.classList.add('hidden');
+            currentHeldMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.26, 0.26, 0.26),
+                getBlockMaterial(item.id)
+            );
+            currentHeldMesh.rotation.y = Math.PI / 4;
+        } else {
+            ammoHud.classList.add('hidden');
+            currentHeldMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.18, 0.18, 0.18),
+                new THREE.MeshLambertMaterial({ color: item.color })
+            );
+        }
+        handGroup.add(currentHeldMesh);
+    }
+
+    // ============================================================================
+    // 6. 복셀 월드 데이터 & 절차적 지형/동굴/지구 광석 생성
+    // ============================================================================
+    const worldBlocks = new Map(); // "x,y,z" -> blockId
+    const blockMeshes = new Map(); // "x,y,z" -> THREE.Mesh
+    const sharedBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+    function posKey(x, y, z) {
+        return `${x},${y},${z}`;
+    }
+
+    // 간단한 결정론적 2D/3D 노이즈 함수
+    function pseudoNoise2D(x, z, seed = 1) {
+        const n = Math.sin(x * 0.11 + seed) * Math.cos(z * 0.11 - seed) +
+                  Math.sin((x + z) * 0.05 + seed * 2) * 0.7;
+        return n;
+    }
+
+    function pseudoNoise3D(x, y, z) {
+        return Math.sin(x * 0.22) * Math.cos(y * 0.25) * Math.sin(z * 0.22);
+    }
+
+    // 블록이 외부(공기 또는 투명 블록)에 노출되어 있는지 확인 (성능 최적화 핵심)
+    function isBlockExposed(x, y, z) {
+        const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+        for (const [dx, dy, dz] of dirs) {
+            const nb = worldBlocks.get(posKey(x + dx, y + dy, z + dz));
+            if (!nb || ITEMS[nb]?.transparent) return true;
+        }
+        return false;
+    }
+
+    function updateBlockMesh(x, y, z) {
+        const key = posKey(x, y, z);
+        const blockId = worldBlocks.get(key);
+        const existingMesh = blockMeshes.get(key);
+
+        if (!blockId) {
+            if (existingMesh) {
+                scene.remove(existingMesh);
+                blockMeshes.delete(key);
+            }
+            return;
+        }
+
+        const exposed = isBlockExposed(x, y, z);
+        if (exposed && !existingMesh) {
+            const mesh = new THREE.Mesh(sharedBoxGeo, getBlockMaterial(blockId));
+            mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+            mesh.userData = { bx: x, by: y, bz: z, blockId };
+            scene.add(mesh);
+            blockMeshes.set(key, mesh);
+        } else if (!exposed && existingMesh) {
+            scene.remove(existingMesh);
+            blockMeshes.delete(key);
+        } else if (exposed && existingMesh && existingMesh.userData.blockId !== blockId) {
+            existingMesh.material = getBlockMaterial(blockId);
+            existingMesh.userData.blockId = blockId;
+        }
+    }
+
+    function setBlock(x, y, z, blockId, refreshNeighbors = true) {
+        if (x < -HALF_WORLD || x >= HALF_WORLD || z < -HALF_WORLD || z >= HALF_WORLD || y < 0 || y >= WORLD_HEIGHT) return;
+        const key = posKey(x, y, z);
+        if (blockId) {
+            worldBlocks.set(key, blockId);
+        } else {
+            worldBlocks.delete(key);
+        }
+        if (refreshNeighbors) {
+            updateBlockMesh(x, y, z);
+            const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+            dirs.forEach(([dx, dy, dz]) => updateBlockMesh(x + dx, y + dy, z + dz));
+        }
+    }
+
+    // 깊이(y)에 따른 지구의 13가지 광석 분포 결정
+    function pickEarthOre(y) {
+        const r = Math.random();
+        if (y <= 4) {
+            if (r < 0.05) return 'uranium_ore';
+            if (r < 0.12) return 'platinum_ore';
+            if (r < 0.21) return 'diamond_ore';
+            if (r < 0.29) return 'titanium_ore';
+            if (r < 0.36) return 'emerald_ore';
+            if (r < 0.43) return 'ruby_ore';
+            if (r < 0.50) return 'sapphire_ore';
+        }
+        if (y <= 9) {
+            if (r < 0.08) return 'lithium_ore';
+            if (r < 0.18) return 'gold_ore';
+            if (r < 0.28) return 'silver_ore';
+            if (r < 0.36) return 'titanium_ore';
+        }
+        if (y <= 15) {
+            if (r < 0.18) return 'iron_ore';
+            if (r < 0.34) return 'copper_ore';
+            if (r < 0.52) return 'coal_ore';
+        }
+        return 'stone';
+    }
+
+    function generateWorld() {
+        // 기존 메쉬 모두 정리
+        blockMeshes.forEach(m => scene.remove(m));
+        blockMeshes.clear();
+        worldBlocks.clear();
+
+        const seed = Math.random() * 100;
+
+        // 1. 지형, 지하 동굴 및 지구 광석 생성
+        for (let x = -HALF_WORLD; x < HALF_WORLD; x++) {
+            for (let z = -HALF_WORLD; z < HALF_WORLD; z++) {
+                const hNoise = pseudoNoise2D(x, z, seed);
+                const surfaceY = Math.max(6, Math.min(18, Math.floor(12 + hNoise * 3.5)));
+
+                for (let y = 0; y <= surfaceY; y++) {
+                    // 지하 동굴 파내기 (맨 아래 바닥 y=0 제외)
+                    if (y > 1 && y < surfaceY - 2 && pseudoNoise3D(x, y, z) > 0.42) {
+                        continue;
+                    }
+
+                    let bId = 'stone';
+                    if (y === surfaceY) {
+                        bId = (surfaceY <= 7) ? 'sand' : 'grass';
+                    } else if (y >= surfaceY - 2) {
+                        bId = (surfaceY <= 7) ? 'sand' : 'dirt';
+                    } else {
+                        bId = pickEarthOre(y);
+                    }
+                    worldBlocks.set(posKey(x, y, z), bId);
+                }
+            }
+        }
+
+        // 2. 나무 생성
+        for (let i = 0; i < 24; i++) {
+            const tx = Math.floor((Math.random() - 0.5) * (WORLD_SIZE - 8));
+            const tz = Math.floor((Math.random() - 0.5) * (WORLD_SIZE - 8));
+            if (Math.abs(tx) < 4 && Math.abs(tz) < 4) continue; // 스폰 지점 비우기
+
+            let groundY = -1;
+            for (let y = WORLD_HEIGHT - 1; y >= 0; y--) {
+                if (worldBlocks.get(posKey(tx, y, tz)) === 'grass') {
+                    groundY = y;
+                    break;
+                }
+            }
+            if (groundY > 0 && groundY < WORLD_HEIGHT - 7) {
+                const trunkH = 4 + Math.floor(Math.random() * 2);
+                for (let ty = 1; ty <= trunkH; ty++) {
+                    worldBlocks.set(posKey(tx, groundY + ty, tz), 'wood');
+                }
+                for (let lx = -2; lx <= 2; lx++) {
+                    for (let lz = -2; lz <= 2; lz++) {
+                        for (let ly = trunkH - 1; ly <= trunkH + 1; ly++) {
+                            if (Math.abs(lx) + Math.abs(lz) + Math.abs(ly - trunkH) <= 3) {
+                                const k = posKey(tx + lx, groundY + ly, tz + lz);
+                                if (!worldBlocks.has(k)) worldBlocks.set(k, 'leaves');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. 스폰 지점 근처에 샘플 제작대, 보급 상자, 용광로 배치
+        let spawnGroundY = 12;
+        for (let y = WORLD_HEIGHT - 1; y >= 0; y--) {
+            if (worldBlocks.has(posKey(0, y, 0))) {
+                spawnGroundY = y;
+                break;
+            }
+        }
+        worldBlocks.set(posKey(2, spawnGroundY + 1, -2), 'crafting_table');
+        worldBlocks.set(posKey(3, spawnGroundY + 1, -2), 'furnace');
+        worldBlocks.set(posKey(-2, spawnGroundY + 1, -2), 'supply_crate');
+
+        // 4. 노출된 블록만 메쉬 생성
+        worldBlocks.forEach((_, key) => {
+            const [x, y, z] = key.split(',').map(Number);
+            updateBlockMesh(x, y, z);
+        });
+
+        // 플레이어 스폰 위치 초기화
+        player.pos.set(0.5, spawnGroundY + 2.2, 0.5);
+        player.vel.set(0, 0, 0);
+    }
+
+    // ============================================================================
+    // 7. 적대적 몹 (좀비, 스켈레톤) AI & 전투 시스템
+    // ============================================================================
+    const mobs = [];
+
+    function spawnMob(type = 'zombie') {
+        if (mobs.length >= 10) return;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 10 + Math.random() * 10;
+        const mx = Math.max(-HALF_WORLD + 2, Math.min(HALF_WORLD - 2, player.pos.x + Math.cos(angle) * dist));
+        const mz = Math.max(-HALF_WORLD + 2, Math.min(HALF_WORLD - 2, player.pos.z + Math.sin(angle) * dist));
+
+        let my = 15;
+        for (let y = WORLD_HEIGHT - 1; y >= 0; y--) {
+            if (worldBlocks.has(posKey(Math.floor(mx), y, Math.floor(mz)))) {
+                my = y + 1;
+                break;
+            }
+        }
+
+        const mobGroup = new THREE.Group();
+        const isSkeleton = type === 'skeleton';
+        const bodyColor = isSkeleton ? '#e2e8f0' : '#15803d';
+        const headColor = isSkeleton ? '#f8fafc' : '#4ade80';
+
+        const body = new THREE.Mesh(
+            new THREE.BoxGeometry(0.6, 0.9, 0.35),
+            new THREE.MeshLambertMaterial({ color: bodyColor })
+        );
+        body.position.y = 0.75;
+
+        const head = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 0.5, 0.5),
+            new THREE.MeshLambertMaterial({ color: headColor })
+        );
+        head.position.y = 1.45;
+
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.6, 0.25), new THREE.MeshLambertMaterial({ color: '#1e3a8a' }));
+        legL.position.set(-0.15, 0.3, 0);
+        const legR = legL.clone();
+        legR.position.set(0.15, 0.3, 0);
+
+        mobGroup.add(body, head, legL, legR);
+        mobGroup.position.set(mx, my, mz);
+        scene.add(mobGroup);
+
+        const mobObj = {
+            type,
+            mesh: mobGroup,
+            pos: mobGroup.position,
+            velY: 0,
+            hp: isSkeleton ? 45 : 65,
+            maxHp: isSkeleton ? 45 : 65,
+            speed: isSkeleton ? 2.7 : 2.3,
+            attackCooldown: 0
+        };
+        body.userData.mob = mobObj;
+        head.userData.mob = mobObj;
+        mobs.push(mobObj);
+    }
+
+    function damageMob(mob, amount) {
+        mob.hp -= amount;
+        sound.playHit();
+        // 피격 붉은 깜빡임
+        mob.mesh.children.forEach(c => {
+            if (c.material) c.material.emissive?.setHex(0x991b1b);
+        });
+        setTimeout(() => {
+            if (mob.mesh) {
+                mob.mesh.children.forEach(c => c.material?.emissive?.setHex(0x000000));
+            }
+        }, 120);
+
+        // 넉백
+        const knockDir = new THREE.Vector3().subVectors(mob.pos, player.pos).setY(0).normalize();
+        mob.pos.addScaledVector(knockDir, 0.6);
+
+        if (mob.hp <= 0) {
+            scene.remove(mob.mesh);
+            const idx = mobs.indexOf(mob);
+            if (idx !== -1) mobs.splice(idx, 1);
+
+            // 전리품 지급
+            const drops = ['gunpowder', 'iron_ingot', 'coal', 'ammo_box', 'apple'];
+            const dropId = drops[Math.floor(Math.random() * drops.length)];
+            addItemToInventory(dropId, 2);
+            showToast(`👾 몬스터 처치! 전리품 획득: ${ITEMS[dropId].name} x2`);
+        }
+    }
+
+    function updateMobs(dt) {
+        for (let i = mobs.length - 1; i >= 0; i--) {
+            const mob = mobs[i];
+            if (mob.attackCooldown > 0) mob.attackCooldown -= dt;
+
+            // 중력 및 바닥 충돌
+            mob.velY -= 22 * dt;
+            mob.pos.y += mob.velY * dt;
+
+            const bx = Math.floor(mob.pos.x);
+            const bz = Math.floor(mob.pos.z);
+            const footY = Math.floor(mob.pos.y);
+
+            if (worldBlocks.has(posKey(bx, footY, bz))) {
+                mob.pos.y = footY + 1;
+                mob.velY = 0;
+            }
+            if (mob.pos.y < -5) {
+                scene.remove(mob.mesh);
+                mobs.splice(i, 1);
+                continue;
+            }
+
+            // 플레이어 추적 (서바이벌 모드일 때)
+            const toPlayer = new THREE.Vector3().subVectors(player.pos, mob.pos);
+            const dist = toPlayer.length();
+            if (dist < 22 && gameState.mode === 'survival') {
+                toPlayer.y = 0;
+                toPlayer.normalize();
+                mob.mesh.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+
+                if (dist > 1.4) {
+                    const nextX = mob.pos.x + toPlayer.x * mob.speed * dt;
+                    const nextZ = mob.pos.z + toPlayer.z * mob.speed * dt;
+                    // 앞이 블록으로 막혀있으면 점프
+                    if (worldBlocks.has(posKey(Math.floor(nextX), Math.floor(mob.pos.y + 0.2), Math.floor(nextZ))) && mob.velY === 0) {
+                        mob.velY = 7.5;
+                    } else {
+                        mob.pos.x = nextX;
+                        mob.pos.z = nextZ;
+                    }
+                } else if (mob.attackCooldown <= 0) {
+                    mob.attackCooldown = 1.2;
+                    damagePlayer(mob.type === 'skeleton' ? 10 : 14);
+                }
+            }
+        }
+    }
+
+    // ============================================================================
+    // 8. 플레이어 물리, 이동, 비행, 충돌 및 낙하 데미지
+    // ============================================================================
+    const player = {
+        pos: new THREE.Vector3(0.5, 16, 0.5),
+        vel: new THREE.Vector3(0, 0, 0),
+        yaw: 0,
+        pitch: 0,
+        height: 1.7,
+        radius: 0.3,
+        onGround: false,
+        highestY: 16,
+        lastSpaceTime: 0
+    };
+
+    const keys = {};
+
+    function checkPlayerCollision(x, y, z) {
+        const minX = Math.floor(x - player.radius);
+        const maxX = Math.floor(x + player.radius);
+        const minY = Math.floor(y);
+        const maxY = Math.floor(y + player.height - 0.05);
+        const minZ = Math.floor(z - player.radius);
+        const maxZ = Math.floor(z + player.radius);
+
+        for (let bx = minX; bx <= maxX; bx++) {
+            for (let by = minY; by <= maxY; by++) {
+                for (let bz = minZ; bz <= maxZ; bz++) {
+                    const bId = worldBlocks.get(posKey(bx, by, bz));
+                    if (bId && !ITEMS[bId]?.nonSolid) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    function damagePlayer(amount) {
+        if (gameState.mode === 'creative') return;
+        gameState.hp = Math.max(0, gameState.hp - amount);
+        sound.playHit();
+
+        const flash = document.getElementById('damageFlash');
+        flash.style.opacity = '1';
+        setTimeout(() => { flash.style.opacity = '0'; }, 180);
+
+        updateHudBars();
+
+        if (gameState.hp <= 0) {
+            showToast('💀 사망했습니다! 스폰 지점에서 부활합니다.');
+            gameState.hp = 100;
+            gameState.hunger = 100;
+            player.pos.set(0.5, 20, 0.5);
+            player.vel.set(0, 0, 0);
+            updateHudBars();
+        }
+    }
+
+    function updatePlayer(dt) {
+        const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+        const moveDir = new THREE.Vector3();
+        if (keys['KeyW']) moveDir.add(forward);
+        if (keys['KeyS']) moveDir.sub(forward);
+        if (keys['KeyD']) moveDir.add(right);
+        if (keys['KeyA']) moveDir.sub(right);
+        if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+        const isSprinting = keys['ShiftLeft'] && !gameState.isFlying;
+        const speed = gameState.isFlying ? 11.0 : (isSprinting ? 7.6 : 5.0);
+
+        player.vel.x = moveDir.x * speed;
+        player.vel.z = moveDir.z * speed;
+
+        if (gameState.isFlying) {
+            player.vel.y = 0;
+            if (keys['Space']) player.vel.y = 8.0;
+            if (keys['ShiftLeft']) player.vel.y = -8.0;
+            player.highestY = player.pos.y;
+        } else {
+            player.vel.y -= 24.0 * dt; // 중력
+            if (keys['Space'] && player.onGround) {
+                player.vel.y = 8.4;
+                player.onGround = false;
+            }
+        }
+
+        // X축 이동 및 충돌
+        const nextX = player.pos.x + player.vel.x * dt;
+        if (!checkPlayerCollision(nextX, player.pos.y, player.pos.z)) {
+            player.pos.x = Math.max(-HALF_WORLD + 0.5, Math.min(HALF_WORLD - 0.5, nextX));
+        }
+
+        // Z축 이동 및 충돌
+        const nextZ = player.pos.z + player.vel.z * dt;
+        if (!checkPlayerCollision(player.pos.x, player.pos.y, nextZ)) {
+            player.pos.z = Math.max(-HALF_WORLD + 0.5, Math.min(HALF_WORLD - 0.5, nextZ));
+        }
+
+        // Y축 이동 및 착지/낙하 데미지 판정
+        const nextY = player.pos.y + player.vel.y * dt;
+        if (!checkPlayerCollision(player.pos.x, nextY, player.pos.z)) {
+            player.pos.y = nextY;
+            player.onGround = false;
+            if (player.pos.y > player.highestY) player.highestY = player.pos.y;
+        } else {
+            if (player.vel.y < 0) {
+                // 착지 시 낙하 거리 계산
+                const fallDist = player.highestY - player.pos.y;
+                if (fallDist > 4.5 && !gameState.isFlying) {
+                    damagePlayer(Math.floor((fallDist - 4.0) * 6));
+                }
+                player.onGround = true;
+                player.highestY = player.pos.y;
+            }
+            player.vel.y = 0;
+        }
+
+        // 월드 아래 추락 방지
+        if (player.pos.y < -10) {
+            player.pos.set(0.5, 22, 0.5);
+            player.vel.set(0, 0, 0);
+        }
+
+        // 카메라 위치 및 회전 동기화
+        camera.position.set(player.pos.x, player.pos.y + 1.52, player.pos.z);
+        const euler = new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ');
+        camera.quaternion.setFromEuler(euler);
+
+        // 좌표 HUD 갱신
+        document.getElementById('coordsText').textContent =
+            `X:${Math.floor(player.pos.x)} Y:${Math.floor(player.pos.y)} Z:${Math.floor(player.pos.z)}`;
+    }
+
+    // ============================================================================
+    // 9. 레이캐스팅, 블록 파괴/설치, 폭발, 총기/무기 공격
+    // ============================================================================
+    const raycaster = new THREE.Raycaster();
+    const screenCenter = new THREE.Vector2(0, 0);
+    let currentTargetBlock = null; // { bx, by, bz, nx, ny, nz, blockId }
+
+    // 폭발 파티클 & 궤적 배열
+    const visualEffects = [];
+
+    function spawnParticles(pos, colorHex, count = 10) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+        for (let i = 0; i < count; i++) {
+            const p = new THREE.Mesh(geo, mat);
+            p.position.copy(pos);
+            scene.add(p);
+            visualEffects.push({
+                mesh: p,
+                vel: new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 5 + 1, (Math.random() - 0.5) * 6),
+                life: 0.45 + Math.random() * 0.25,
+                gravity: true
+            });
+        }
+    }
+
+    function spawnBulletTracer(start, end, color = 0xfef08a) {
+        const points = [start, end];
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const mat = new THREE.LineBasicMaterial({ color });
+        const line = new THREE.Line(geo, mat);
+        scene.add(line);
+        visualEffects.push({ mesh: line, life: 0.08, gravity: false });
+    }
+
+    function triggerExplosion(center, radius = 3.2, maxDamage = 120) {
+        sound.playExplosion();
+        spawnParticles(center, '#f97316', 28);
+        spawnParticles(center, '#ef4444', 20);
+
+        const cx = Math.floor(center.x);
+        const cy = Math.floor(center.y);
+        const cz = Math.floor(center.z);
+        const r = Math.ceil(radius);
+
+        for (let x = cx - r; x <= cx + r; x++) {
+            for (let y = cy - r; y <= cy + r; y++) {
+                for (let z = cz - r; z <= cz + r; z++) {
+                    if (y <= 0) continue; // 최하단 기반암 보호
+                    const dist = Math.hypot(x - cx, y - cy, z - cz);
+                    if (dist <= radius) {
+                        const bId = worldBlocks.get(posKey(x, y, z));
+                        if (bId) {
+                            setBlock(x, y, z, null);
+                            if (Math.random() < 0.45) {
+                                const drop = ITEMS[bId]?.drop || bId;
+                                addItemToInventory(drop, 1);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 주변 몹 및 플레이어 데미지
+        mobs.forEach(mob => {
+            const d = mob.pos.distanceTo(center);
+            if (d <= radius + 1.5) {
+                damageMob(mob, Math.floor(maxDamage * (1 - d / (radius + 2))));
+            }
+        });
+
+        const pDist = player.pos.distanceTo(center);
+        if (pDist <= radius + 1.0) {
+            damagePlayer(Math.floor(maxDamage * 0.45 * (1 - pDist / (radius + 1.5))));
+        }
+    }
+
+    function updateBlockRaycast() {
+        raycaster.setFromCamera(screenCenter, camera);
+        raycaster.far = 6.5;
+
+        const meshes = Array.from(blockMeshes.values());
+        const hits = raycaster.intersectObjects(meshes, false);
+
+        const targetInfoBox = document.getElementById('targetInfoBox');
+        const targetNameEl = document.getElementById('targetName');
+        const targetActionHintEl = document.getElementById('targetActionHint');
+
+        if (hits.length > 0) {
+            const hit = hits[0];
+            const { bx, by, bz, blockId } = hit.object.userData;
+            const n = hit.face.normal;
+            currentTargetBlock = {
+                bx, by, bz,
+                nx: Math.round(n.x),
+                ny: Math.round(n.y),
+                nz: Math.round(n.z),
+                blockId
+            };
+            blockHighlight.position.set(bx + 0.5, by + 0.5, bz + 0.5);
+            blockHighlight.visible = true;
+
+            targetInfoBox.classList.remove('hidden');
+            const info = ITEMS[blockId];
+            targetNameEl.textContent = info ? `${info.icon} ${info.name}` : blockId;
+
+            // 우클릭 시 수행될 동작 안내 표시
+            const slot = gameState.inventory[gameState.selectedHotbar];
+            const heldItem = slot ? ITEMS[slot.id] : null;
+            if (info?.interactable && !keys['ShiftLeft']) {
+                targetActionHintEl.textContent = info.actionText || '[우클릭] 작동';
+            } else if (heldItem && (heldItem.category === 'block' || heldItem.category === 'ore_block')) {
+                targetActionHintEl.textContent = '[우클릭] 블록 설치';
+            } else {
+                targetActionHintEl.textContent = '';
+            }
+        } else {
+            currentTargetBlock = null;
+            blockHighlight.visible = false;
+            targetInfoBox.classList.add('hidden');
+        }
+    }
+
+    // ============================================================================
+    // 9-1. 3D 드랍 아이템 (G키로 버리기 & 다가가서 줍기)
+    // ============================================================================
+    const droppedItems = [];
+
+    function dropSelectedItem(dropAll = false) {
+        const slot = gameState.inventory[gameState.selectedHotbar];
+        if (!slot || !ITEMS[slot.id]) {
+            showToast('ℹ️ 버릴 아이템이 손에 없습니다');
+            return;
+        }
+
+        const itemInfo = ITEMS[slot.id];
+        const dropCount = dropAll ? slot.count : 1;
+
+        // 인벤토리에서 차감
+        consumeSelectedItem(dropCount);
+        swingAnimProgress = 1.0;
+        sound.playTone(320, 'sine', 0.1, 0.18, 180);
+
+        // 3D 드랍 아이템 메쉬 생성
+        const mat = (itemInfo.category === 'block' || itemInfo.category === 'ore_block')
+            ? getBlockMaterial(itemInfo.id)
+            : new THREE.MeshLambertMaterial({ color: itemInfo.color || '#facc15' });
+
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), mat);
+
+        // 플레이어 시선 방향으로 던지기
+        const lookDir = new THREE.Vector3();
+        camera.getWorldDirection(lookDir);
+
+        mesh.position.set(
+            player.pos.x + lookDir.x * 0.6,
+            player.pos.y + 1.35,
+            player.pos.z + lookDir.z * 0.6
+        );
+        scene.add(mesh);
+
+        droppedItems.push({
+            id: itemInfo.id,
+            count: dropCount,
+            mesh,
+            vel: new THREE.Vector3(lookDir.x * 5.2, Math.max(2.2, lookDir.y * 4.5 + 2.0), lookDir.z * 5.2),
+            pickupDelay: 1.2 // 버린 직후 바로 다시 주워지지 않도록 1.2초 대기
+        });
+
+        showToast(`🗑️ [${itemInfo.name}] ${dropCount}개 버림`);
+    }
+
+    function updateDroppedItems(dt) {
+        for (let i = droppedItems.length - 1; i >= 0; i--) {
+            const drop = droppedItems[i];
+            if (drop.pickupDelay > 0) drop.pickupDelay -= dt;
+
+            // 회전 애니메이션
+            drop.mesh.rotation.y += 2.2 * dt;
+
+            // 중력 및 지형 충돌
+            drop.vel.y -= 18 * dt;
+            const nextX = drop.mesh.position.x + drop.vel.x * dt;
+            const nextY = drop.mesh.position.y + drop.vel.y * dt;
+            const nextZ = drop.mesh.position.z + drop.vel.z * dt;
+
+            if (!worldBlocks.has(posKey(Math.floor(nextX), Math.floor(drop.mesh.position.y), Math.floor(drop.mesh.position.z)))) {
+                drop.mesh.position.x = nextX;
+            } else {
+                drop.vel.x *= -0.3;
+            }
+
+            if (!worldBlocks.has(posKey(Math.floor(drop.mesh.position.x), Math.floor(drop.mesh.position.y), Math.floor(nextZ)))) {
+                drop.mesh.position.z = nextZ;
+            } else {
+                drop.vel.z *= -0.3;
+            }
+
+            const belowBlock = worldBlocks.get(posKey(Math.floor(drop.mesh.position.x), Math.floor(nextY - 0.14), Math.floor(drop.mesh.position.z)));
+            if (belowBlock && !ITEMS[belowBlock]?.nonSolid && drop.vel.y <= 0) {
+                drop.mesh.position.y = Math.floor(nextY - 0.14) + 1.18;
+                drop.vel.y = 0;
+                drop.vel.x *= 0.82;
+                drop.vel.z *= 0.82;
+            } else {
+                drop.mesh.position.y = nextY;
+            }
+
+            // 월드 아래로 떨어지면 제거
+            if (drop.mesh.position.y < -10) {
+                scene.remove(drop.mesh);
+                droppedItems.splice(i, 1);
+                continue;
+            }
+
+            // 플레이어가 가까이 다가가면 자동 줍기
+            if (drop.pickupDelay <= 0) {
+                const dist = Math.hypot(
+                    player.pos.x - drop.mesh.position.x,
+                    (player.pos.y + 0.8) - drop.mesh.position.y,
+                    player.pos.z - drop.mesh.position.z
+                );
+                if (dist < 1.35) {
+                    addItemToInventory(drop.id, drop.count);
+                    sound.playTone(580, 'sine', 0.08, 0.15, 760);
+                    scene.remove(drop.mesh);
+                    droppedItems.splice(i, 1);
+                }
+            }
+        }
+    }
+
+    // 마우스 우클릭(및 F키): 블록 작동(제작대, 문, 상자, 용광로, TNT) 또는 블록 설치
+    function handleRightClickAction() {
+        const slot = gameState.inventory[gameState.selectedHotbar];
+        const heldItem = slot ? ITEMS[slot.id] : null;
+        const isSneaking = !!keys['ShiftLeft'];
+
+        // 1. 조준 중인 블록이 있을 때: 작동(Interact) 또는 설치(Place)
+        if (currentTargetBlock) {
+            const { bx, by, bz, nx, ny, nz, blockId } = currentTargetBlock;
+            const targetInfo = ITEMS[blockId];
+
+            // Shift를 누르지 않은 상태에서 작동 가능한 블록을 우클릭하면 '블록 작동' 우선 실행
+            if (targetInfo && targetInfo.interactable && !isSneaking) {
+                if (blockId === 'crafting_table') {
+                    sound.playInteract(true);
+                    openInventoryModal(true);
+                    return;
+                }
+                if (blockId === 'door_closed') {
+                    setBlock(bx, by, bz, 'door_open');
+                    sound.playInteract(true);
+                    swingAnimProgress = 1.0;
+                    showToast('🚪 문을 열었습니다 (통과 가능)');
+                    return;
+                }
+                if (blockId === 'door_open') {
+                    setBlock(bx, by, bz, 'door_closed');
+                    sound.playInteract(false);
+                    swingAnimProgress = 1.0;
+                    showToast('🚪 문을 닫았습니다');
+                    return;
+                }
+                if (blockId === 'supply_crate') {
+                    setBlock(bx, by, bz, null);
+                    sound.playCraft();
+                    spawnParticles(new THREE.Vector3(bx + 0.5, by + 0.5, bz + 0.5), '#facc15', 16);
+                    const lootPool = ['diamond', 'titanium_ingot', 'ammo_box', 'rifle', 'apple', 'uranium', 'gold_ingot'];
+                    const loot1 = lootPool[Math.floor(Math.random() * lootPool.length)];
+                    const loot2 = lootPool[Math.floor(Math.random() * lootPool.length)];
+                    addItemToInventory(loot1, ITEMS[loot1].stack === 1 ? 1 : 4);
+                    addItemToInventory(loot2, ITEMS[loot2].stack === 1 ? 1 : 6);
+                    showToast(`🧰 보급 상자 개봉! [${ITEMS[loot1].name}], [${ITEMS[loot2].name}] 획득!`);
+                    return;
+                }
+                if (blockId === 'furnace') {
+                    sound.playCraft();
+                    swingAnimProgress = 1.0;
+                    addItemToInventory('iron_ingot', 2);
+                    addItemToInventory('gold_ingot', 1);
+                    showToast('🔥 용광로 가동! 철 주괴 x2, 금 주괴 x1 제련 완료');
+                    return;
+                }
+                if (blockId === 'tnt') {
+                    setBlock(bx, by, bz, null);
+                    sound.playInteract(true);
+                    showToast('🧨 TNT 점화! 1.5초 후 폭발합니다!');
+                    setTimeout(() => triggerExplosion(new THREE.Vector3(bx + 0.5, by + 0.5, bz + 0.5), 4.2, 160), 1500);
+                    return;
+                }
+            }
+
+            // 손에 설치 가능한 블록이 있으면 해당 면에 블록 설치
+            if (heldItem && (heldItem.category === 'block' || heldItem.category === 'ore_block')) {
+                const px = bx + nx;
+                const py = by + ny;
+                const pz = bz + nz;
+
+                // 플레이어 몸과 겹치는 위치에는 설치 방지 (단, 통과 가능한 열린 문은 예외)
+                if (!heldItem.nonSolid) {
+                    const playerMinX = Math.floor(player.pos.x - player.radius);
+                    const playerMaxX = Math.floor(player.pos.x + player.radius);
+                    const playerMinY = Math.floor(player.pos.y);
+                    const playerMaxY = Math.floor(player.pos.y + player.height - 0.1);
+                    const playerMinZ = Math.floor(player.pos.z - player.radius);
+                    const playerMaxZ = Math.floor(player.pos.z + player.radius);
+
+                    if (px >= playerMinX && px <= playerMaxX && py >= playerMinY && py <= playerMaxY && pz >= playerMinZ && pz <= playerMaxZ) {
+                        showToast('⚠️ 플레이어 위치에는 블록을 설치할 수 없습니다');
+                        return;
+                    }
+                }
+
+                if (!worldBlocks.has(posKey(px, py, pz))) {
+                    setBlock(px, py, pz, heldItem.id);
+                    sound.playPlace();
+                    swingAnimProgress = 1.0;
+                    if (gameState.mode === 'survival') {
+                        consumeSelectedItem(1);
+                    }
+                    return;
+                }
+            }
+        }
+
+        // 2. 저격소총 줌 전환
+        if (heldItem && heldItem.zoom) {
+            setSniperZoom(!gameState.isZooming);
+            return;
+        }
+
+        // 3. 음식 섭취 (황금 사과 등)
+        if (heldItem && heldItem.category === 'food') {
+            if (gameState.mode === 'survival') {
+                gameState.hp = Math.min(gameState.maxHp, gameState.hp + heldItem.heal);
+                gameState.hunger = Math.min(gameState.maxHunger, gameState.hunger + heldItem.hunger);
+                consumeSelectedItem(1);
+                updateHudBars();
+                sound.playCraft();
+                showToast(`🍎 ${heldItem.name} 섭취! 체력 및 허기 회복`);
+            } else {
+                showToast('ℹ️ 크리에이티브 모드에서는 체력이 줄지 않습니다');
+            }
+        }
+    }
+
+    // 총기 발사 로직
+    function fireWeapon(gunItem) {
+        const now = performance.now() / 1000;
+        if (gameState.isReloading) return;
+        if (now - gameState.lastShotTime < gunItem.fireRate) return;
+
+        const curAmmo = gameState.ammo[gunItem.gunType];
+        if (gameState.mode === 'survival' && curAmmo <= 0) {
+            reloadWeapon();
+            return;
+        }
+
+        gameState.lastShotTime = now;
+        if (gameState.mode === 'survival') {
+            gameState.ammo[gunItem.gunType] = Math.max(0, curAmmo - 1);
+        }
+        updateHeldItemVisual();
+
+        sound.playGunshot(gunItem.gunType);
+        recoilOffset = gunItem.gunType === 'shotgun' || gunItem.gunType === 'rpg' ? 0.16 : 0.08;
+        muzzleFlashMesh.visible = true;
+        setTimeout(() => { muzzleFlashMesh.visible = false; }, 55);
+
+        const muzzleWorldPos = new THREE.Vector3();
+        muzzleFlashMesh.getWorldPosition(muzzleWorldPos);
+
+        const targets = [
+            ...Array.from(blockMeshes.values()),
+            ...mobs.flatMap(m => m.mesh.children)
+        ];
+
+        for (let p = 0; p < gunItem.pellets; p++) {
+            const spreadX = (Math.random() - 0.5) * gunItem.spread;
+            const spreadY = (Math.random() - 0.5) * gunItem.spread;
+            raycaster.setFromCamera(new THREE.Vector2(spreadX, spreadY), camera);
+            raycaster.far = 90;
+
+            const hits = raycaster.intersectObjects(targets, false);
+            let endPoint = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 60);
+
+            if (hits.length > 0) {
+                const hit = hits[0];
+                endPoint = hit.point;
+
+                if (gunItem.explosive) {
+                    triggerExplosion(hit.point, 3.5, gunItem.damage);
+                } else if (hit.object.userData.mob) {
+                    damageMob(hit.object.userData.mob, gunItem.damage);
+                    spawnParticles(hit.point, '#ef4444', 6);
+                } else if (hit.object.userData.blockId) {
+                    spawnParticles(hit.point, '#cbd5e1', 4);
+                }
+            }
+            spawnBulletTracer(muzzleWorldPos, endPoint, gunItem.explosive ? 0xf97316 : 0xfef08a);
+        }
+    }
+
+    function reloadWeapon() {
+        const slot = gameState.inventory[gameState.selectedHotbar];
+        const item = slot ? ITEMS[slot.id] : null;
+        if (!item || item.category !== 'gun' || gameState.isReloading) return;
+
+        if (gameState.ammo[item.gunType] >= item.magSize) return;
+
+        if (gameState.mode === 'survival') {
+            const ammoIdx = gameState.inventory.findIndex(s => s && s.id === 'ammo_box' && s.count > 0);
+            if (ammoIdx === -1) {
+                showToast('⚠️ 탄약이 부족합니다! (인벤토리에서 범용 탄약 팩 제작 필요)');
+                return;
+            }
+            gameState.inventory[ammoIdx].count -= 1;
+            if (gameState.inventory[ammoIdx].count <= 0) gameState.inventory[ammoIdx] = null;
+            renderHotbar();
+        }
+
+        gameState.isReloading = true;
+        updateHeldItemVisual();
+        sound.playTone(300, 'triangle', 0.15, 0.15, 450);
+
+        setTimeout(() => {
+            gameState.ammo[item.gunType] = item.magSize;
+            gameState.isReloading = false;
+            updateHeldItemVisual();
+        }, item.reloadTime * 1000);
+    }
+
+    // 근접 공격 (검, 도끼, 맨손)
+    function performMeleeAttack(item) {
+        const now = performance.now() / 1000;
+        const cooldown = item?.cooldown || 0.35;
+        if (now - gameState.lastMeleeTime < cooldown) return;
+        gameState.lastMeleeTime = now;
+
+        swingAnimProgress = 1.0;
+        sound.playSwing();
+
+        raycaster.setFromCamera(screenCenter, camera);
+        raycaster.far = item?.range || 3.4;
+
+        const mobMeshes = mobs.flatMap(m => m.mesh.children);
+        const hits = raycaster.intersectObjects(mobMeshes, false);
+        if (hits.length > 0 && hits[0].object.userData.mob) {
+            damageMob(hits[0].object.userData.mob, item?.damage || 5);
+            spawnParticles(hits[0].point, '#ef4444', 8);
+        }
+    }
+
+    // ============================================================================
+    // 10. 인벤토리 및 2x2 / 3x3 제작대 시스템
+    // ============================================================================
+    function addItemToInventory(itemId, count = 1) {
+        const info = ITEMS[itemId];
+        if (!info) return;
+
+        // 1. 기존 스택에 합치기
+        for (let i = 0; i < 36; i++) {
+            const s = gameState.inventory[i];
+            if (s && s.id === itemId && s.count < info.stack) {
+                const add = Math.min(info.stack - s.count, count);
+                s.count += add;
+                count -= add;
+                if (count <= 0) {
+                    renderHotbar();
+                    return;
+                }
+            }
+        }
+        // 2. 빈 슬롯에 넣기
+        for (let i = 0; i < 36; i++) {
+            if (!gameState.inventory[i]) {
+                const add = Math.min(info.stack, count);
+                gameState.inventory[i] = { id: itemId, count: add };
+                count -= add;
+                if (count <= 0) break;
+            }
+        }
+        renderHotbar();
+        updateHeldItemVisual();
+    }
+
+    function consumeSelectedItem(amount = 1) {
+        const s = gameState.inventory[gameState.selectedHotbar];
+        if (!s) return;
+        s.count -= amount;
+        if (s.count <= 0) {
+            gameState.inventory[gameState.selectedHotbar] = null;
+        }
+        renderHotbar();
+        updateHeldItemVisual();
+    }
+
+    function renderSlotHTML(slotData) {
+        if (!slotData || !ITEMS[slotData.id]) return '';
+        const item = ITEMS[slotData.id];
+        return `
+            <div class="text-xl leading-none select-none">${item.icon}</div>
+            ${slotData.count > 1 ? `<span class="absolute bottom-0.5 right-1 text-[10px] font-mono font-black text-white drop-shadow">${slotData.count}</span>` : ''}
+        `;
+    }
+
+    function renderHotbar() {
+        const container = document.getElementById('hotbarContainer');
+        container.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+            const slot = gameState.inventory[i];
+            const div = document.createElement('div');
+            div.className = `inv-slot ${gameState.selectedHotbar === i ? 'active-hotbar' : ''}`;
+            div.innerHTML = `
+                <span class="absolute top-0.5 left-1 text-[9px] font-mono text-slate-400">${i + 1}</span>
+                ${renderSlotHTML(slot)}
+            `;
+            div.onclick = () => {
+                gameState.selectedHotbar = i;
+                setSniperZoom(false);
+                renderHotbar();
+                updateHeldItemVisual();
+            };
+            container.appendChild(div);
+        }
+    }
+
+    function breakTargetedBlock() {
+        if (!currentTargetBlock) return;
+        const { bx, by, bz, blockId } = currentTargetBlock;
+        const info = ITEMS[blockId];
+
+        setBlock(bx, by, bz, null);
+        sound.playBreak();
+        spawnParticles(new THREE.Vector3(bx + 0.5, by + 0.5, bz + 0.5), info?.color || '#94a3b8', 12);
+
+        if (gameState.mode === 'survival') {
+            const dropId = info?.drop || blockId;
+            addItemToInventory(dropId, 1);
+        }
+
+        gameState.miningProgress = 0;
+        gameState.miningTargetKey = null;
+        document.getElementById('miningProgressContainer').style.display = 'none';
+    }
+
+    function findMatchingRecipe() {
+        const gridSize = gameState.isCraftingTableOpen ? 9 : 4;
+        const currentIds = gameState.craftGrid.slice(0, gridSize).map(s => s ? s.id : null);
+        if (currentIds.every(id => id === null)) return null;
+
+        for (const recipe of RECIPES) {
+            if (recipe.reqTable && !gameState.isCraftingTableOpen) continue;
+
+            const reqMap = {};
+            recipe.pattern.forEach(id => {
+                if (id) reqMap[id] = (reqMap[id] || 0) + 1;
+            });
+
+            // 현재 그리드 재료 맵 계산
+            const curMap = {};
+            currentIds.forEach(id => {
+                if (id) {
+                    curMap[id] = (curMap[id] || 0) + 1;
+                }
+            });
+
+            const reqKeys = Object.keys(reqMap);
+            const curKeys = Object.keys(curMap);
+            if (reqKeys.length === curKeys.length && reqKeys.every(k => reqMap[k] === curMap[k])) {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
+    function updateCraftResultPreview() {
+        const match = findMatchingRecipe();
+        const resSlot = document.getElementById('craftResultSlot');
+        const resLabel = document.getElementById('craftResultLabel');
+
+        if (match) {
+            const item = ITEMS[match.result];
+            resSlot.innerHTML = renderSlotHTML({ id: match.result, count: match.count });
+            resLabel.textContent = `${item.name} (${match.count}개)`;
+        } else {
+            resSlot.innerHTML = '';
+            resLabel.textContent = '결과물';
+        }
+    }
+
+    function executeCraft() {
+        const match = findMatchingRecipe();
+        if (!match) return;
+
+        const gridSize = gameState.isCraftingTableOpen ? 9 : 4;
+        for (let i = 0; i < gridSize; i++) {
+            if (gameState.craftGrid[i]) {
+                gameState.craftGrid[i].count -= 1;
+                if (gameState.craftGrid[i].count <= 0) gameState.craftGrid[i] = null;
+            }
+        }
+
+        addItemToInventory(match.result, match.count);
+        sound.playCraft();
+        showToast(`🔨 제작 완료: ${ITEMS[match.result].name} x${match.count}`);
+        renderInventoryModal();
+    }
+
+    function returnCraftItemsToInventory() {
+        for (let i = 0; i < 9; i++) {
+            if (gameState.craftGrid[i]) {
+                addItemToInventory(gameState.craftGrid[i].id, gameState.craftGrid[i].count);
+                gameState.craftGrid[i] = null;
+            }
+        }
+    }
+
+    // 레시피 클릭 시 인벤토리에서 자동으로 재료를 제작 그리드에 채워주는 편의 기능
+    function autoFillRecipe(recipe) {
+        if (recipe.reqTable && !gameState.isCraftingTableOpen) {
+            showToast('⚠️ 이 아이템은 설치된 [제작대 (3x3)]를 우클릭해야 제작할 수 있습니다!');
+            return;
+        }
+        returnCraftItemsToInventory();
+
+        const gridSize = gameState.isCraftingTableOpen ? 9 : 4;
+        for (let i = 0; i < Math.min(gridSize, recipe.pattern.length); i++) {
+            const reqId = recipe.pattern[i];
+            if (!reqId) continue;
+
+            if (gameState.mode === 'creative') {
+                gameState.craftGrid[i] = { id: reqId, count: 1 };
+            } else {
+                const invIdx = gameState.inventory.findIndex(s => s && s.id === reqId && s.count > 0);
+                if (invIdx !== -1) {
+                    gameState.inventory[invIdx].count -= 1;
+                    if (gameState.inventory[invIdx].count <= 0) gameState.inventory[invIdx] = null;
+                    gameState.craftGrid[i] = { id: reqId, count: 1 };
+                }
+            }
+        }
+        renderInventoryModal();
+    }
+
+    let activeModalTab = 'recipes'; // 'recipes' | 'catalog'
+
+    function renderInventoryModal() {
+        const titleEl = document.getElementById('craftingModalTitle');
+        const craftGridEl = document.getElementById('craftGrid');
+        const gridSize = gameState.isCraftingTableOpen ? 9 : 4;
+
+        titleEl.textContent = gameState.isCraftingTableOpen
+            ? '🛠️ 고급 제작대 (3x3) - 모든 총기 및 지구 광석 무기 제작 가능'
+            : '🎒 인벤토리 & 기본 제작 (2x2)';
+
+        document.getElementById('creativeCatalogHint').classList.toggle('hidden', gameState.mode !== 'creative');
+
+        // 제작 그리드 렌더링
+        craftGridEl.className = `grid ${gameState.isCraftingTableOpen ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 bg-slate-900/90 p-2 rounded-lg border border-slate-700`;
+        craftGridEl.innerHTML = '';
+
+        for (let i = 0; i < gridSize; i++) {
+            const slot = gameState.craftGrid[i];
+            const div = document.createElement('div');
+            div.className = 'inv-slot';
+            div.innerHTML = renderSlotHTML(slot);
+            div.onclick = () => {
+                // 선택된 인벤토리 아이템이 있으면 1개 배치, 없으면 회수
+                if (gameState.selectedSlotIndex !== null) {
+                    const src = gameState.inventory[gameState.selectedSlotIndex];
+                    if (src && (!slot || slot.id === src.id)) {
+                        if (!slot) gameState.craftGrid[i] = { id: src.id, count: 1 };
+                        else gameState.craftGrid[i].count += 1;
+
+                        src.count -= 1;
+                        if (src.count <= 0) {
+                            gameState.inventory[gameState.selectedSlotIndex] = null;
+                            gameState.selectedSlotIndex = null;
+                        }
+                        renderInventoryModal();
+                        return;
+                    }
+                }
+                if (slot) {
+                    addItemToInventory(slot.id, slot.count);
+                    gameState.craftGrid[i] = null;
+                    renderInventoryModal();
+                }
+            };
+            craftGridEl.appendChild(div);
+        }
+
+        updateCraftResultPreview();
+
+        // 선택된 슬롯 안내
+        const selInfo = document.getElementById('selectedCursorInfo');
+        if (gameState.selectedSlotIndex !== null && gameState.inventory[gameState.selectedSlotIndex]) {
+            selInfo.textContent = `선택됨: ${ITEMS[gameState.inventory[gameState.selectedSlotIndex].id].name}`;
+        } else {
+            selInfo.textContent = '';
+        }
+
+        // 인벤토리 36칸 렌더링 (0~8: 하단 핫바, 9~35: 메인)
+        const mainGrid = document.getElementById('mainInventoryGrid');
+        const hotbarGrid = document.getElementById('modalHotbarGrid');
+        mainGrid.innerHTML = '';
+        hotbarGrid.innerHTML = '';
+
+        for (let i = 0; i < 36; i++) {
+            const slot = gameState.inventory[i];
+            const div = document.createElement('div');
+            div.className = `inv-slot ${gameState.selectedSlotIndex === i ? 'selected-craft' : ''}`;
+            div.innerHTML = renderSlotHTML(slot);
+            div.onclick = () => {
+                if (gameState.selectedSlotIndex === null) {
+                    if (slot) gameState.selectedSlotIndex = i;
+                } else if (gameState.selectedSlotIndex === i) {
+                    gameState.selectedSlotIndex = null;
+                } else {
+                    // 슬롯 교체 또는 스택 병합
+                    const temp = gameState.inventory[i];
+                    gameState.inventory[i] = gameState.inventory[gameState.selectedSlotIndex];
+                    gameState.inventory[gameState.selectedSlotIndex] = temp;
+                    gameState.selectedSlotIndex = null;
+                }
+                renderInventoryModal();
+                renderHotbar();
+                updateHeldItemVisual();
+            };
+
+            if (i < 9) hotbarGrid.appendChild(div);
+            else mainGrid.appendChild(div);
+        }
+
+        // 우측 레시피 북 또는 전체 아이템 도감 렌더링
+        const listContainer = document.getElementById('recipeListContainer');
+        listContainer.innerHTML = '';
+
+        if (activeModalTab === 'recipes') {
+            RECIPES.forEach(recipe => {
+                const resItem = ITEMS[recipe.result];
+                const reqCounts = {};
+                recipe.pattern.forEach(id => { if (id) reqCounts[id] = (reqCounts[id] || 0) + 1; });
+
+                const reqText = Object.entries(reqCounts)
+                    .map(([id, cnt]) => `${ITEMS[id].icon}${ITEMS[id].name.split(' ')[0]}x${cnt}`)
+                    .join(' + ');
+
+                const btn = document.createElement('button');
+                btn.className = 'flex items-center justify-between p-2 rounded-lg bg-slate-900/90 hover:bg-slate-700/80 border border-slate-700/80 text-left transition';
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl">${resItem.icon}</span>
+                        <div>
+                            <div class="text-xs font-bold text-white">${resItem.name} <span class="text-amber-400">x${recipe.count}</span></div>
+                            <div class="text-[10px] text-slate-400">${reqText}</div>
+                        </div>
+                    </div>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${recipe.reqTable ? 'bg-amber-900/60 text-amber-300 border border-amber-600/40' : 'bg-emerald-900/60 text-emerald-300'}">
+                        ${recipe.reqTable ? '3x3 제작대' : '기본 2x2'}
+                    </span>
+                `;
+                btn.onclick = () => autoFillRecipe(recipe);
+                listContainer.appendChild(btn);
+            });
+        } else {
+            Object.values(ITEMS).forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'flex items-center justify-between p-2 rounded-lg bg-slate-900/90 hover:bg-slate-700/80 border border-slate-700/80 text-left transition';
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl">${item.icon}</span>
+                        <div>
+                            <div class="text-xs font-bold text-white">${item.name}</div>
+                            <div class="text-[10px] text-slate-400">분류: ${item.category.toUpperCase()}</div>
+                        </div>
+                    </div>
+                    <span class="text-[10px] text-sky-400 font-bold">${gameState.mode === 'creative' ? '+ 획득' : '도감 정보'}</span>
+                `;
+                btn.onclick = () => {
+                    if (gameState.mode === 'creative') {
+                        addItemToInventory(item.id, item.stack === 1 ? 1 : 32);
+                        sound.playCraft();
+                        showToast(`✨ 크리에이티브 획득: ${item.name}`);
+                        renderInventoryModal();
+                    } else {
+                        showToast(`ℹ️ ${item.name} - 지하 채굴 또는 제작대를 통해 획득 가능`);
+                    }
+                };
+                listContainer.appendChild(btn);
+            });
+        }
+    }
+
+    function openInventoryModal(isTable = false) {
+        gameState.isInventoryOpen = true;
+        gameState.isCraftingTableOpen = isTable;
+        gameState.selectedSlotIndex = null;
+        if (gameState.mode === 'creative' && !isTable) {
+            activeModalTab = 'catalog';
+            document.getElementById('tabCatalogBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white';
+            document.getElementById('tabRecipesBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300';
+        }
+        document.exitPointerLock();
+        document.getElementById('inventoryModal').classList.remove('hidden');
+        renderInventoryModal();
+    }
+
+    function closeInventoryModal() {
+        returnCraftItemsToInventory();
+        gameState.isInventoryOpen = false;
+        gameState.isCraftingTableOpen = false;
+        gameState.selectedSlotIndex = null;
+        document.getElementById('inventoryModal').classList.add('hidden');
+        renderHotbar();
+        updateHeldItemVisual();
+        requestPointerLockSafe();
+    }
+
+    // ============================================================================
+    // 11. 게임 모드 전환 (서바이벌 <-> 크리에이티브) 및 UI 업데이트
+    // ============================================================================
+    function setGameMode(newMode) {
+        gameState.mode = newMode;
+        const modeBadge = document.getElementById('modeBadge');
+        const survivalBars = document.getElementById('survivalBars');
+        const survBtn = document.getElementById('selectSurvivalBtn');
+        const creaBtn = document.getElementById('selectCreativeBtn');
+
+        if (newMode === 'creative') {
+            modeBadge.textContent = '크리에이티브 모드';
+            modeBadge.className = 'px-2 py-0.5 rounded font-bold bg-sky-600 text-white';
+            survivalBars.classList.add('hidden');
+            survBtn.className = 'p-3.5 rounded-xl border-2 border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition';
+            creaBtn.className = 'p-3.5 rounded-xl border-2 border-sky-500 bg-sky-950/40 hover:bg-sky-900/50 transition';
+            showToast('🕊️ 크리에이티브 모드 전환! (Space 2번 비행, 무한 자원)');
+        } else {
+            gameState.isFlying = false;
+            document.getElementById('flyBadge').classList.add('hidden');
+            modeBadge.textContent = '서바이벌 모드';
+            modeBadge.className = 'px-2 py-0.5 rounded font-bold bg-emerald-600 text-white';
+            survivalBars.classList.remove('hidden');
+            survBtn.className = 'p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-950/40 hover:bg-emerald-900/50 transition';
+            creaBtn.className = 'p-3.5 rounded-xl border-2 border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition';
+            showToast('⚔️ 서바이벌 모드 전환! (체력/허기 및 자원 채굴 활성화)');
+        }
+        updateHeldItemVisual();
+    }
+
+    function updateHudBars() {
+        document.getElementById('hpBar').style.width = `${(gameState.hp / gameState.maxHp) * 100}%`;
+        document.getElementById('hpText').textContent = Math.ceil(gameState.hp);
+        document.getElementById('hungerBar').style.width = `${(gameState.hunger / gameState.maxHunger) * 100}%`;
+        document.getElementById('hungerText').textContent = Math.ceil(gameState.hunger);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+        const el = document.getElementById('toastMessage');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+    }
+
+    function requestPointerLockSafe() {
+        try {
+            canvas.requestPointerLock();
+        } catch (e) {}
+    }
+
+    // ============================================================================
+    // 12. 입력 이벤트 리스너 (마우스 좌클릭 / 더블클릭 / 우클릭 / 키보드)
+    // ============================================================================
+    document.addEventListener('pointerlockchange', () => {
+        const locked = document.pointerLockElement === canvas;
+        if (locked) {
+            gameState.isPlaying = true;
+            document.getElementById('pauseOverlay').classList.add('hidden');
+        } else {
+            gameState.isPlaying = false;
+            gameState.isMouseDownLeft = false;
+            setSniperZoom(false);
+            if (!gameState.isInventoryOpen) {
+                document.getElementById('pauseOverlay').classList.remove('hidden');
+            }
+        }
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (!gameState.isPlaying) return;
+        const sens = gameState.isZooming ? 0.0007 : 0.0022;
+        player.yaw -= e.movementX * sens;
+        player.pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, player.pitch - e.movementY * sens));
+    });
+
+    function setSniperZoom(active) {
+        gameState.isZooming = active;
+        camera.fov = active ? 24 : 75;
+        camera.updateProjectionMatrix();
+        document.getElementById('sniperScope').style.display = active ? 'block' : 'none';
+        handGroup.visible = !active;
+    }
+
+    // 마우스 버튼 입력 처리: 좌클릭 = 채굴/공격/발사, 우클릭 = 블록 설치 & 블록 작동
+    canvas.addEventListener('mousedown', (e) => {
+        if (!gameState.isPlaying) return;
+        sound.init();
+
+        const slot = gameState.inventory[gameState.selectedHotbar];
+        const heldItem = slot ? ITEMS[slot.id] : null;
+
+        if (e.button === 0) {
+            gameState.isMouseDownLeft = true;
+
+            if (heldItem && heldItem.category === 'gun') {
+                fireWeapon(heldItem);
+            } else if (currentTargetBlock) {
+                if (gameState.mode === 'creative') {
+                    breakTargetedBlock();
+                } else {
+                    sound.playMine();
+                    swingAnimProgress = 1.0;
+                }
+            } else {
+                performMeleeAttack(heldItem);
+            }
+        } else if (e.button === 2) {
+            // 마우스 우클릭: 블록 설치, 제작대/문/상자/TNT 작동, 저격 줌
+            handleRightClickAction();
+        }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) {
+            gameState.isMouseDownLeft = false;
+            gameState.miningProgress = 0;
+            gameState.miningTargetKey = null;
+            document.getElementById('miningProgressContainer').style.display = 'none';
+        }
+    });
+
+    // 브라우저 우클릭 기본 메뉴 완벽 차단
+    window.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        return false;
+    });
+
+    // 마우스 휠로 핫바 슬롯 전환
+    window.addEventListener('wheel', (e) => {
+        if (!gameState.isPlaying) return;
+        if (e.deltaY > 0) gameState.selectedHotbar = (gameState.selectedHotbar + 1) % 9;
+        else gameState.selectedHotbar = (gameState.selectedHotbar + 8) % 9;
+        setSniperZoom(false);
+        renderHotbar();
+        updateHeldItemVisual();
+    });
+
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+
+        // 숫자 1~9 핫바 선택
+        if (e.code.startsWith('Digit')) {
+            const num = parseInt(e.code.replace('Digit', ''), 10);
+            if (num >= 1 && num <= 9) {
+                gameState.selectedHotbar = num - 1;
+                setSniperZoom(false);
+                renderHotbar();
+                updateHeldItemVisual();
+            }
+        }
+
+        // E 키: 인벤토리 열기/닫기
+        if (e.code === 'KeyE') {
+            if (gameState.isInventoryOpen) closeInventoryModal();
+            else if (gameState.isPlaying) openInventoryModal(false);
+        }
+
+        // M 키: 서바이벌 <-> 크리에이티브 즉시 전환
+        if (e.code === 'KeyM' && gameState.isPlaying) {
+            setGameMode(gameState.mode === 'survival' ? 'creative' : 'survival');
+        }
+
+        // R 키: 총기 재장전
+        if (e.code === 'KeyR' && gameState.isPlaying) {
+            reloadWeapon();
+        }
+
+        // F 키: 우클릭 보조 (노트북 트랙패드 사용자용 블록 설치/작동 단축키)
+        if (e.code === 'KeyF' && gameState.isPlaying) {
+            handleRightClickAction();
+        }
+
+        // G 키: 손에 든 아이템 버리기 (Shift+G: 전체 스택 버리기)
+        if (e.code === 'KeyG' && gameState.isPlaying && !e.repeat) {
+            dropSelectedItem(!!keys['ShiftLeft']);
+        }
+
+        // Space 더블탭: 크리에이티브 비행 토글
+        if (e.code === 'Space' && gameState.isPlaying && !e.repeat) {
+            const now = performance.now();
+            if (gameState.mode === 'creative' && now - player.lastSpaceTime < 280) {
+                gameState.isFlying = !gameState.isFlying;
+                document.getElementById('flyBadge').classList.toggle('hidden', !gameState.isFlying);
+                showToast(gameState.isFlying ? '🕊️ 비행 활성화 (Space 상승 / Shift 하강)' : '🚶 비행 해제');
+            }
+            player.lastSpaceTime = now;
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+    });
+
+    // UI 버튼 이벤트 바인딩
+    document.getElementById('startGameBtn').onclick = () => {
+        sound.init();
+        requestPointerLockSafe();
+    };
+    document.getElementById('resetWorldBtn').onclick = () => {
+        sound.init();
+        initStartingInventory();
+        generateWorld();
+        renderHotbar();
+        updateHeldItemVisual();
+        requestPointerLockSafe();
+    };
+    document.getElementById('selectSurvivalBtn').onclick = () => setGameMode('survival');
+    document.getElementById('selectCreativeBtn').onclick = () => setGameMode('creative');
+    document.getElementById('closeInventoryBtn').onclick = closeInventoryModal;
+    document.getElementById('clearCraftGridBtn').onclick = () => {
+        returnCraftItemsToInventory();
+        renderInventoryModal();
+    };
+    document.getElementById('craftResultSlot').onclick = executeCraft;
+
+    document.getElementById('tabRecipesBtn').onclick = () => {
+        activeModalTab = 'recipes';
+        document.getElementById('tabRecipesBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white';
+        document.getElementById('tabCatalogBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300';
+        renderInventoryModal();
+    };
+    document.getElementById('tabCatalogBtn').onclick = () => {
+        activeModalTab = 'catalog';
+        document.getElementById('tabCatalogBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white';
+        document.getElementById('tabRecipesBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300';
+        renderInventoryModal();
+    };
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ============================================================================
+    // 13. 메인 게임 루프 (채굴 진행, 자동화기 연사, 애니메이션, 몹 스폰)
+    // ============================================================================
+    let prevTime = performance.now();
+    let hungerTimer = 0;
+    let mobSpawnTimer = 0;
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        const now = performance.now();
+        const dt = Math.min(0.05, (now - prevTime) / 1000);
+        prevTime = now;
+
+        if (gameState.isPlaying) {
+            updatePlayer(dt);
+            updateBlockRaycast();
+            updateMobs(dt);
+            updateDroppedItems(dt);
+
+            // 낮/밤 주기 업데이트 (120초 주기)
+            gameState.worldTime = (gameState.worldTime + dt) % 120;
+            const isNight = gameState.worldTime > 75;
+            const timeBadge = document.getElementById('timeBadge');
+            if (isNight) {
+                scene.background.set('#0f172a');
+                scene.fog.color.set('#0f172a');
+                ambientLight.intensity = 0.35;
+                timeBadge.textContent = '🌙 밤 (몬스터 주의)';
+                timeBadge.className = 'px-2 py-0.5 rounded font-bold bg-indigo-950 text-indigo-300 border border-indigo-500/40';
+            } else {
+                scene.background.set('#7dd3fc');
+                scene.fog.color.set('#7dd3fc');
+                ambientLight.intensity = 0.72;
+                timeBadge.textContent = '☀️ 낮';
+                timeBadge.className = 'px-2 py-0.5 rounded font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            }
+
+            // 좌클릭 홀드 중 지속 행동 (서바이벌 채굴 / 자동소총 연사)
+            if (gameState.isMouseDownLeft) {
+                const slot = gameState.inventory[gameState.selectedHotbar];
+                const heldItem = slot ? ITEMS[slot.id] : null;
+
+                if (heldItem && heldItem.auto) {
+                    fireWeapon(heldItem);
+                } else if (currentTargetBlock && gameState.mode === 'survival') {
+                    const key = posKey(currentTargetBlock.bx, currentTargetBlock.by, currentTargetBlock.bz);
+                    if (gameState.miningTargetKey !== key) {
+                        gameState.miningTargetKey = key;
+                        gameState.miningProgress = 0;
+                    }
+                    const blockInfo = ITEMS[currentTargetBlock.blockId];
+                    const hardness = blockInfo?.hardness || 1.0;
+                    const toolSpeed = heldItem?.miningSpeed || 1.0;
+
+                    gameState.miningProgress += (dt * toolSpeed) / hardness;
+                    swingAnimProgress = 1.0;
+
+                    const barContainer = document.getElementById('miningProgressContainer');
+                    const bar = document.getElementById('miningProgressBar');
+                    barContainer.style.display = 'block';
+                    bar.style.width = `${Math.min(100, gameState.miningProgress * 100)}%`;
+
+                    if (Math.random() < 0.15) sound.playMine();
+
+                    if (gameState.miningProgress >= 1.0) {
+                        breakTargetedBlock();
+                    }
+                }
+            }
+
+            // 서바이벌 허기 & 자연 체력 회복
+            if (gameState.mode === 'survival') {
+                hungerTimer += dt;
+                if (hungerTimer >= 8.0) {
+                    hungerTimer = 0;
+                    gameState.hunger = Math.max(0, gameState.hunger - 1);
+                    if (gameState.hunger > 70 && gameState.hp < gameState.maxHp) {
+                        gameState.hp = Math.min(gameState.maxHp, gameState.hp + 2);
+                    } else if (gameState.hunger === 0) {
+                        damagePlayer(3);
+                    }
+                    updateHudBars();
+                }
+            }
+
+            // 주기적 몬스터 스폰
+            mobSpawnTimer += dt;
+            if (mobSpawnTimer >= 9.0) {
+                mobSpawnTimer = 0;
+                spawnMob(Math.random() < 0.5 ? 'zombie' : 'skeleton');
+            }
+        }
+
+        // 1인칭 손/무기 휘두르기 및 총기 반동 애니메이션
+        if (swingAnimProgress > 0) {
+            swingAnimProgress = Math.max(0, swingAnimProgress - dt * 5.5);
+            handGroup.rotation.x = -Math.sin(swingAnimProgress * Math.PI) * 0.9;
+        } else {
+            handGroup.rotation.x = 0;
+        }
+
+        if (recoilOffset > 0) {
+            recoilOffset = Math.max(0, recoilOffset - dt * 0.6);
+        }
+        handGroup.position.z = -0.62 + recoilOffset;
+
+        // 파티클 및 탄환 궤적 업데이트
+        for (let i = visualEffects.length - 1; i >= 0; i--) {
+            const eff = visualEffects[i];
+            eff.life -= dt;
+            if (eff.gravity) {
+                eff.vel.y -= 15 * dt;
+                eff.mesh.position.addScaledVector(eff.vel, dt);
+            }
+            if (eff.life <= 0) {
+                scene.remove(eff.mesh);
+                visualEffects.splice(i, 1);
+            }
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    // 초기화 및 실행
+    window.onload = function () {
+        initStartingInventory();
+        generateWorld();
+        renderHotbar();
+        updateHeldItemVisual();
+        updateHudBars();
+        // 초기 몬스터 3마리 스폰
+        spawnMob('zombie');
+        spawnMob('skeleton');
+        spawnMob('zombie');
+        animate();
+    };
+    </script>
+</body>
+</html>
