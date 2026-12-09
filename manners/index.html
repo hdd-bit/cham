@@ -232,6 +232,11 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--soft);font-size:15px}
         <details><summary>칭찬을 못 받은 친구에게 보여 줄 선생님 응원 메시지</summary>
           <textarea id="tCheer" rows="3" style="margin-top:8px;font-size:15px"></textarea>
           <button class="btn ghost" id="tCheerSave" style="margin-top:6px">저장</button></details>
+        <div class="card" style="margin-top:18px;border-color:var(--red2)">
+          <h3 style="font-size:19px">우리 반 기록 지우기</h3>
+          <p class="muted" style="margin:6px 0 10px">이 방의 학생 명단, 대화, 칭찬, 투표 기록을 모두 지우고 방을 닫아요. 지운 기록은 되돌릴 수 없어요. 누르지 않아도 24시간이 지나면 자동으로 지워져요.</p>
+          <button class="btn" id="tDel" style="background:#8c2a22">기록 모두 지우기</button>
+        </div>
       </section>
       <section>
         <h2 class="sec">모둠별 실시간 대화</h2>
@@ -396,7 +401,7 @@ async function tick(){
     if(S.st&&S.st.round!==st.round){S.last=0}
     S.st=st;render()}
   catch(err){if(flaky(err)){S.fail=(S.fail||0)+1;if(S.fail>1)net(true);return}
-    if(/접속 정보/.test(err.message)){ls.del('oe_pid');S.pid=null;clearTimeout(S.poll);steps(0);show('sJoin');$('eJoin').textContent=err.message}}
+    if(/접속 정보/.test(err.message)){ls.del('oe_pid');S.pid=null;clearTimeout(S.poll);steps(0);show('sJoin');$('eJoin').textContent='방이 닫혔거나 접속 정보가 없어요. 선생님께 방 코드를 다시 받아 들어와 주세요.'}}
 }
 function sGap(){if(document.hidden)return 10000;const ph=S.st&&S.st.phase;return ph==='chat'?1500:ph==='reveal'?4000:ph==='nick'?3000:2500}
 async function sLoop(){clearTimeout(S.poll);if(!S.pid||location.hash==='#teacher')return;await tick();if(!S.pid||location.hash==='#teacher')return;
@@ -413,6 +418,12 @@ $('tTopics').addEventListener('input',()=>ls.set('oe_topics',$('tTopics').value)
 $('tNew').addEventListener('click',async()=>{$('eT').textContent='';const pin=$('tPin').value.trim();
   try{const code=await rpc('oe_create_room',{p_pin:pin});enterT(code,pin)}catch(err){$('eT').textContent=err.message}});
 $('tOpen').addEventListener('click',()=>{$('eT').textContent='';enterT($('tCode').value.trim(),$('tPin').value.trim())});
+$('tDel').addEventListener('click',async()=>{const b=$('tDel');
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르면 지워져요';setTimeout(()=>{b.dataset.sure='';b.textContent='기록 모두 지우기'},4000);return}
+  b.disabled=true;try{await rpc('oe_t_delete_room',{p_code:T.code,p_pin:T.pin});
+    clearTimeout(T.poll);T.poll=null;ls.del('oe_tcode');ls.del('oe_tpin');Object.assign(T,{code:null,pin:null,st:null,rev:null,round:null,msgs:{},last:0});
+    $('tDash').classList.add('hidden');$('tLogin').classList.remove('hidden');$('tPin').value='';$('tCode').value='';$('eT').textContent='우리 반 기록을 모두 지웠어요. 새 방을 만들어 다시 시작할 수 있어요.'}
+  catch(err){$('eT2').textContent=err.message}finally{b.disabled=false;b.dataset.sure='';b.textContent='기록 모두 지우기'}});
 $('tCheerSave').addEventListener('click',async()=>{try{await rpc('oe_t_cheer',{p_code:T.code,p_pin:T.pin,p_text:$('tCheer').value});$('tCheerSave').textContent='저장했어요';setTimeout(()=>$('tCheerSave').textContent='저장',1500)}catch(err){$('eT2').textContent=err.message}});
 async function enterT(code,pin){
   try{const st=await rpc('oe_t_sync',{p_code:code,p_pin:pin,p_after:0,p_rev:null});Object.assign(T,{code,pin,last:0,round:null,msgs:{},rev:st.rev,full:Date.now(),fail:0});ls.set('oe_tcode',code);ls.set('oe_tpin',pin);
