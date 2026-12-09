@@ -283,9 +283,14 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--soft);font-size:15px}
         <details><summary>칭찬을 못 받은 친구에게 보여 줄 선생님 응원 메시지</summary>
           <textarea id="tCheer" rows="3" style="margin-top:8px;font-size:15px"></textarea>
           <button class="btn ghost" id="tCheerSave" style="margin-top:6px">저장</button></details>
+        <div class="card" style="margin-top:18px">
+          <h3 style="font-size:19px">대화 기록 저장</h3>
+          <p class="muted" style="margin:6px 0 10px">이 방의 모든 판, 모든 모둠의 대화와 칭찬·마피아 지목 결과를 txt 파일로 내려받아요. 닉네임 옆에 본명도 함께 적혀요.</p>
+          <button class="btn ghost" id="tSave">📄 대화 기록 저장 (.txt)</button><div class="err" id="eSave"></div>
+        </div>
         <div class="card" style="margin-top:18px;border-color:var(--red2)">
           <h3 style="font-size:19px">우리 반 기록 지우기</h3>
-          <p class="muted" style="margin:6px 0 10px">이 방의 학생 명단, 대화, 칭찬, 투표 기록을 모두 지우고 방을 닫아요. 지운 기록은 되돌릴 수 없어요. 누르지 않아도 24시간이 지나면 자동으로 지워져요.</p>
+          <p class="muted" style="margin:6px 0 10px">이 방의 학생 명단, 대화, 칭찬, 투표 기록을 모두 지우고 방을 닫아요. 지운 기록은 되돌릴 수 없으니 필요하면 먼저 저장해 주세요. 누르지 않아도 24시간이 지나면 자동으로 지워져요.</p>
           <button class="btn" id="tDel" style="background:#8c2a22">기록 모두 지우기</button>
         </div>
       </section>
@@ -497,6 +502,40 @@ $('fNew').addEventListener('submit',e=>e.preventDefault());$('fOpen').addEventLi
 $('tNew').addEventListener('click',async()=>{$('eT').textContent='';const pin=$('tPin').value.trim();
   try{const code=await rpc('oe_create_room2',{p_pin:pin,p_gate:ls.get('oe_gate')||''});enterT(code,pin)}catch(err){$('eT').textContent=err.message;if(/선생님 화면 비밀번호/.test(err.message)){ls.del('oe_gate');route()}}});
 $('tOpen').addEventListener('click',()=>{$('eT').textContent='';enterT($('tCode').value.trim(),$('tPin2').value.trim())});
+function fmtLog(d){
+  const t=x=>{const z=new Date(x);return String(z.getHours()).padStart(2,'0')+':'+String(z.getMinutes()).padStart(2,'0')};
+  const day=x=>{const z=new Date(x);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')};
+  const who=(n,r)=>`${n}(${r})`,L=[];
+  L.push('익명 예절 대화방 기록','방 코드: '+d.code,'방을 만든 날: '+day(d.created_at)+' '+t(d.created_at),'저장한 시각: '+day(d.now)+' '+t(d.now),'※ 닉네임 옆 괄호는 본명(또는 번호)이에요. 선생님만 보는 기록이에요.','');
+  const rounds=[...new Set(d.members.filter(m=>m.group!=null).map(m=>m.round))].sort((a,b)=>a-b);
+  if(!rounds.length)L.push('아직 진행한 판이 없어요.');
+  for(const r of rounds){
+    const mem=d.members.filter(m=>m.round===r&&m.group!=null),maf=mem.some(m=>m.mafia)||d.votes.some(v=>v.round===r);
+    L.push('='.repeat(40),`${r}번째 판 (${maf?'마피아 모드':'칭찬 모드'})`,'='.repeat(40));
+    const gs=[...new Set(mem.map(m=>m.group))].sort((a,b)=>a-b);
+    for(const g of gs){
+      const gm=mem.filter(m=>m.group===g);
+      L.push('',`[${g}모둠] 주제: ${gm[0].topic||''}`,'참여: '+gm.map(m=>who(m.nick,m.real)+(m.mafia?' [마피아]':'')).join(', '),'-'.repeat(30));
+      const ms=d.messages.filter(x=>x.round===r&&x.group===g);
+      if(!ms.length)L.push('(대화 없음)');
+      for(const x of ms)L.push(`${t(x.ts)} ${who(x.nick,x.real)}: ${x.body}`);
+      if(maf){const vs=d.votes.filter(v=>v.round===r&&v.group===g);
+        L.push('','  ▶ 마피아 지목');if(!vs.length)L.push('    (지목 없음)');
+        for(const v of vs)L.push(`    ${who(v.from_nick,v.from_real)} → ${who(v.to_nick,v.to_real)} ${v.to_mafia?'⭕ 정답':'❌'}${(v.items||[]).length?' / '+v.items.join(', '):''}`)}
+      else{const ps=d.praises.filter(v=>v.round===r&&v.group===g);
+        L.push('','  ▶ 비밀 칭찬');if(!ps.length)L.push('    (칭찬 없음)');
+        for(const v of ps)L.push(`    ${who(v.from_nick,v.from_real)} → ${who(v.to_nick,v.to_real)}: ${(v.items||[]).join(', ')}${v.note?' / "'+v.note+'"':''}`)}
+    }
+    L.push('');
+  }
+  return L.join('\r\n');
+}
+$('tSave').addEventListener('click',async()=>{const b=$('tSave');$('eSave').textContent='';b.disabled=true;
+  try{const d=await rpc('oe_t_export',{p_code:T.code,p_pin:T.pin});
+    const blob=new Blob(['\ufeff'+fmtLog(d)],{type:'text/plain;charset=utf-8'}),a=document.createElement('a'),n=new Date();
+    a.href=URL.createObjectURL(blob);a.download=`예절대화방_${d.code}_${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}${String(n.getDate()).padStart(2,'0')}_${String(n.getHours()).padStart(2,'0')}${String(n.getMinutes()).padStart(2,'0')}.txt`;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('eSave').textContent='';b.textContent='✔ 저장했어요';setTimeout(()=>b.textContent='📄 대화 기록 저장 (.txt)',2000)}
+  catch(err){$('eSave').textContent=err.message}finally{b.disabled=false}});
 $('fGate').addEventListener('submit',async e=>{e.preventDefault();$('eGate').textContent='';const v=$('gPw').value.trim();
   try{if(await rpc('oe_t_gate',{p_gate:v})){ls.set('oe_gate',v);$('gPw').value='';route()}else $('eGate').textContent='비밀번호가 맞지 않아요.'}catch(err){$('eGate').textContent=err.message}});
 $('tDel').addEventListener('click',async()=>{const b=$('tDel');
