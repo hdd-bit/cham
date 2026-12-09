@@ -71,11 +71,37 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid #f6a623;outlin
     </form>
   </section>
 
-  <section id="sWait" class="card hero hidden">
-    <h2 id="wTitle">잠깐 기다려요</h2>
-    <p id="wText" class="muted"></p>
-    <div class="dots"><i></i><i></i><i></i></div>
+  <section id="sWait" class="hidden">
+    <div class="card hero" style="padding-bottom:22px">
+      <h2 id="wTitle">잠깐 기다려요</h2>
+      <p id="wText" class="muted"></p>
+      <div class="dots"><i></i><i></i><i></i></div>
+    </div>
+    <div class="card tipcard" aria-live="polite">
+      <div class="tiphead"><span class="jua">기다리는 동안 읽어 봐요 📖</span><span class="muted" id="tipNo"></span></div>
+      <div class="tipbody">
+        <div class="tipicon" id="tipIcon"></div>
+        <div><h3 id="tipTitle"></h3><p id="tipText"></p></div>
+      </div>
+      <div class="tipex"><div class="bad"><b>이렇게 말고</b><span id="tipBad"></span></div><div class="good"><b>이렇게 말해요</b><span id="tipGood"></span></div></div>
+      <div class="tipnav"><button class="btn ghost" id="tipPrev" type="button" aria-label="이전 예절">◀ 이전</button><div class="tipdots" id="tipDots"></div><button class="btn ghost" id="tipNext" type="button" aria-label="다음 예절">다음 ▶</button></div>
+    </div>
   </section>
+<style>
+.tipcard{margin-top:14px;padding:18px 20px}
+.tiphead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.tiphead .jua{font-size:18px;color:var(--red)}
+.tipbody{display:flex;gap:14px;align-items:flex-start}
+.tipicon{flex:none;width:64px;height:64px;border-radius:18px;background:var(--red2);display:grid;place-items:center;font-size:36px}
+.tipbody h3{font-size:22px;margin:2px 0 6px}.tipbody p{margin:0}
+.tipex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.tipex div{border-radius:14px;padding:10px 12px;font-size:15px}.tipex b{display:block;font-weight:700;font-size:13px;margin-bottom:2px}
+.tipex .bad{background:var(--line)}.tipex .bad b{color:var(--soft)}.tipex .bad span{text-decoration:line-through;text-decoration-color:#c9877f}
+.tipex .good{background:var(--sky)}.tipex .good b{color:#1f6fb8}
+@media(max-width:460px){.tipex{grid-template-columns:minmax(0,1fr)}}
+.tipnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}.tipnav .btn{font-size:16px;min-height:44px;padding:8px 14px}
+.tipdots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.tipdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.tipdots i.on{background:var(--red)}
+.tipcard .fade{animation:tf .4s ease}@keyframes tf{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
 </main>
 
 <style>
@@ -259,6 +285,20 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--soft);font-size:15px}
 const SB='https://oxlmwkvbgxszuhguwxif.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94bG13a3ZiZ3hzenVoZ3V3eGlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyNjQ4NzYsImV4cCI6MjEwMzg0MDg3Nn0.91VC1LGKPe8MOWNbg5KfWXR5jAHZIyh4d4HXP8uz9_4';
 const ITEMS=['바르고 고운 말을 썼어요','친구 말을 끝까지 읽고 답했어요','존댓말·부드러운 말투를 썼어요','친구 의견에 공감해 주었어요','주제에 맞게 이야기했어요','줄임말·욕설을 쓰지 않았어요','친구를 대화에 끼워 주었어요'];
+const TIPS=[
+ ['💗','화면 너머에 친구가 있어요','얼굴이 안 보여도 진짜 친구와 이야기하는 거예요. 마주 보고 말할 때처럼 친구의 마음을 생각해요.','ㅋㅋ 너 진짜 이상하다','그 생각 재미있다! 왜 그렇게 생각했어?'],
+ ['🌷','바르고 고운 말을 써요','욕설, 비속어, 친구를 놀리는 말은 장난이어도 상처가 돼요.','야 너 바보냐','앗, 내가 잘 이해를 못 했어. 다시 말해 줄래?'],
+ ['🔤','줄임말과 초성은 조금만','줄임말과 초성만 쓰면 친구가 내 마음을 알기 어려워요. 또박또박 써 봐요.','ㅇㅇ ㄱㄱ','응, 좋아! 같이 하자!'],
+ ['👀','끝까지 읽고 답해요','친구 글을 끝까지 읽은 다음에 대답해요. 친구가 물어본 것에 먼저 답해 줘요.','(친구 질문은 무시하고) 근데 나 어제 게임함','나는 떡볶이가 제일 좋아! 너는?'],
+ ['🚫','도배하지 않아요','같은 말이나 이모티콘을 여러 번 보내면 다른 친구의 말이 묻혀 버려요.','ㅋㅋㅋㅋㅋㅋㅋ / ㅋㅋㅋㅋㅋ / ㅋㅋㅋ','하하, 정말 웃기다! 😆'],
+ ['🤝','공감 한마디를 건네요','친구 말에 맞장구를 치면 대화가 따뜻해져요.','그래서 뭐','우와, 정말 재미있었겠다!'],
+ ['🙋','다른 의견도 존중해요','생각이 달라도 괜찮아요. 친구 생각을 인정하고 내 생각과 까닭을 말해요.','그건 틀렸어','나는 생각이 조금 달라. 왜냐하면…'],
+ ['🔒','개인정보를 지켜요','익명 대화방에서는 진짜 이름, 집 주소, 전화번호, 학교 이름을 말하지 않아요.','나 OO동 OO아파트 살아','나는 우리 동네 공원을 좋아해!'],
+ ['😊','글에는 표정이 없어요','글은 목소리와 표정이 없어서 오해하기 쉬워요. 부드러운 말투와 알맞은 이모티콘을 써요.','몰라','음, 잘 모르겠어. 같이 생각해 볼까? 🤔'],
+ ['✋','보내기 전에 한 번 더','화가 나거나 속상할 때는 바로 보내지 말고, 한 번 더 읽어 보고 보내요.','너 때문에 다 망했잖아!!','나 조금 속상했어. 다음엔 같이 정해 보자.'],
+ ['👫','모든 친구를 챙겨요','말이 없는 친구가 있으면 먼저 물어봐 주세요. 모두가 함께하는 대화가 좋은 대화예요.','(우리 둘이서만 계속 이야기함)','별사탕은 어떻게 생각해?'],
+ ['🧑‍🏫','불편하면 선생님께 알려요','기분 나쁜 말을 들었거나 대화가 불편하면 혼자 참지 말고 선생님께 바로 알려요.','(혼자 참고 넘어감)','선생님, 대화방에서 속상한 일이 있었어요.']
+];
 const VIOL=['줄임말·초성만 썼어요','친구 말을 무시했어요','주제와 상관없는 말을 했어요','퉁명스러운 말투를 썼어요','같은 말을 도배했어요','대답을 안 하고 딴소리했어요','친구 말을 끊고 자기 말만 했어요'];
 const MISSION=['줄임말이나 초성(ㅇㅇ, ㄱㄱ)만 쓰기','친구가 물어봐도 못 본 척하기','주제와 상관없는 이야기 꺼내기','“그래서?”, “몰라” 같은 퉁명스러운 말투 쓰기','같은 말이나 이모티콘 여러 번 보내기'];
 const TOPICS=['겨울 방학에 꼭 해 보고 싶은 일','내가 제일 좋아하는 급식 메뉴와 그 이유','우리 반에 생겼으면 하는 물건이나 규칙','가장 기억에 남는 체험학습','친구에게 추천하고 싶은 책이나 영화','하루 동안 동물이 될 수 있다면 무슨 동물?','눈이 많이 오면 하고 싶은 놀이','내가 요즘 연습하고 있는 것','로봇 친구가 생긴다면 시키고 싶은 일','친구가 속상해할 때 해 줄 수 있는 말'];
@@ -311,6 +351,15 @@ $('fPraise').addEventListener('submit',async e=>{e.preventDefault();$('ePraise')
   if(!items.length){$('ePraise').textContent='잘 지킨 예절을 하나 이상 골라 주세요.';return}
   try{await rpc('oe_praise',{p_player:S.pid,p_token:S.tok,p_to_nick:who.value,p_items:items,p_note:$('pNote').value});tick()}catch(err){$('ePraise').textContent=err.message}});
 $('rEnv').addEventListener('click',()=>{S.opened=true;renderReveal()});
+let tipI=Math.floor(Math.random()*TIPS.length),tipT=null;
+function tipShow(i){tipI=(i+TIPS.length)%TIPS.length;const t=TIPS[tipI];
+  $('tipIcon').textContent=t[0];$('tipTitle').textContent=t[1];$('tipText').textContent=t[2];$('tipBad').textContent=t[3];$('tipGood').textContent=t[4];
+  $('tipNo').textContent=(tipI+1)+' / '+TIPS.length;$('tipDots').innerHTML=TIPS.map((_,k)=>`<i class="${k===tipI?'on':''}"></i>`).join('');
+  const b=document.querySelector('.tipbody');b.classList.remove('fade');void b.offsetWidth;b.classList.add('fade')}
+function tipAuto(){clearInterval(tipT);tipT=setInterval(()=>{if(S.screen==='sWait'&&!document.hidden)tipShow(tipI+1)},10000)}
+$('tipPrev').addEventListener('click',()=>{tipShow(tipI-1);tipAuto()});
+$('tipNext').addEventListener('click',()=>{tipShow(tipI+1);tipAuto()});
+tipShow(tipI);tipAuto();
 function roleCard(){const m=S.st.is_mafia;
   return m?`<div class="role maf"><div style="font-size:54px">😈</div><h2>당신은 마피아입니다</h2><p>대화하는 동안 <b>일부러</b> 대화 예절을 지키지 마세요. 친구들에게 들키지 않게 조금씩 해야 해요!</p><p style="margin:0">이런 미션 중에 골라서 해 봐요</p><ul>${MISSION.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="warn">⚠️ 욕설, 놀리는 말, 외모 이야기, 친구의 진짜 이름 말하기는 마피아도 절대 안 돼요.</div></div>`
    :`<div class="role cit"><div style="font-size:54px">😊</div><h2>당신은 마피아가 아닙니다</h2><p>대화 예절을 잘 지키면서 이야기해요.<br>그리고 <b>예절을 일부러 안 지키는 친구</b>가 누구인지 잘 살펴봐요!</p></div>`}
