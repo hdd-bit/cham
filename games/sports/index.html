@@ -1,1557 +1,2021 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>스포츠 아케이드 올스타즈 (Sports Arcade All-Stars)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Noto Sans KR', sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
-            overflow-x: hidden;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-        .font-display {
-            font-family: 'Black Han Sans', sans-serif;
-            letter-spacing: 0.05em;
-        }
-        /* 아케이드 네온 및 입체 버튼 스타일 */
-        .arcade-card {
-            background: linear-gradient(145deg, #1e293b, #0f172a);
-            border: 2px solid #334155;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .arcade-card:hover {
-            transform: translateY(-6px) scale(1.02);
-            border-color: #38bdf8;
-            box-shadow: 0 15px 30px -5px rgba(56, 189, 248, 0.3);
-        }
-        .btn-arcade {
-            background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
-            box-shadow: 0 4px 0 #1d4ed8, 0 8px 15px rgba(37, 99, 235, 0.4);
-            transition: all 0.1s ease;
-        }
-        .btn-arcade:active {
-            transform: translateY(4px);
-            box-shadow: 0 0px 0 #1d4ed8, 0 2px 5px rgba(37, 99, 235, 0.4);
-        }
-        .btn-amber {
-            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-            box-shadow: 0 4px 0 #b45309, 0 8px 15px rgba(217, 119, 6, 0.4);
-        }
-        .btn-amber:active {
-            transform: translateY(4px);
-            box-shadow: 0 0px 0 #b45309;
-        }
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            touch-action: none;
-            border-radius: 1rem;
-        }
-        @keyframes pulseGlow {
-            0%, 100% { text-shadow: 0 0 10px rgba(56, 189, 248, 0.8), 0 0 20px rgba(56, 189, 248, 0.4); }
-            50% { text-shadow: 0 0 20px rgba(250, 204, 21, 0.9), 0 0 35px rgba(250, 204, 21, 0.6); }
-        }
-        .title-glow {
-            animation: pulseGlow 3s infinite ease-in-out;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>종합 스포츠 아케이드 9종 게임</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Korean Arcade Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --card-bg: rgba(15, 23, 42, 0.85);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at 15% 15%, #1e293b 0%, #0b1120 45%, #060913 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-arcade {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+    }
+    /* Animated background grid */
+    .bg-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    /* Game card hover glow */
+    .sport-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .sport-card:hover {
+      transform: translateY(-6px) scale(1.015);
+      border-color: var(--accent, #38bdf8);
+      box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.7), 0 0 24px -6px var(--accent, rgba(56, 189, 248, 0.55));
+    }
+    .sport-card:active {
+      transform: translateY(-2px) scale(0.99);
+    }
+    /* Responsive game canvas container */
+    #game-canvas {
+      width: 100%;
+      height: auto;
+      max-width: 800px;
+      aspect-ratio: 800 / 520;
+      display: block;
+      touch-action: none;
+      border-radius: 1rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    /* Arcade button style */
+    .arcade-btn {
+      transition: all 0.15s ease;
+    }
+    .arcade-btn:active {
+      transform: scale(0.95);
+    }
+    /* Floating pulse animation */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-800 via-slate-950 to-black">
+<body class="bg-grid flex flex-col">
 
-    <!-- 상단 헤더 & 글로벌 상태바 -->
-    <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 backdrop-blur-md p-3 sm:p-4 rounded-2xl border border-slate-700/80 shadow-xl z-10">
-        <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-tr from-amber-400 to-rose-500 flex items-center justify-center text-2xl sm:text-3xl shadow-lg">
-                🏆
-            </div>
-            <div>
-                <h1 class="font-display text-xl sm:text-2xl text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-amber-300 to-rose-400 title-glow">
-                    스포츠 아케이드 올스타즈
-                </h1>
-                <p class="text-xs text-slate-400 hidden sm:block">5대 인기 스포츠 미니게임 통합 챔피언십</p>
-            </div>
+  <!-- Top Header -->
+  <header class="w-full max-w-6xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="App.goHome()">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-2xl shadow-lg shadow-orange-500/30 float-slow">
+        🏆
+      </div>
+      <div>
+        <h1 class="font-arcade text-xl sm:text-2xl tracking-wide bg-gradient-to-r from-amber-300 via-white to-sky-300 bg-clip-text text-transparent leading-tight">
+          종합 스포츠 아케이드 9종
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-400 font-medium">언제 어디서나 즐기는 미니 스포츠 올스타</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Total Score Badge -->
+      <div class="hidden sm:flex items-center gap-2 bg-slate-900/80 border border-slate-700/70 rounded-full px-4 py-1.5 shadow-inner">
+        <span class="text-xs text-slate-400">총점</span>
+        <span id="header-total-score" class="font-arcade text-lg text-amber-400">0</span>
+      </div>
+      <!-- Medals Badge -->
+      <div class="flex items-center gap-1.5 bg-slate-900/80 border border-slate-700/70 rounded-full px-3 py-1.5 shadow-inner" title="획득 메달 수">
+        <span class="text-sm">🥇</span>
+        <span id="header-medals" class="font-arcade text-sm sm:text-base text-slate-100">0/9</span>
+      </div>
+      <!-- Sound Toggle Button -->
+      <button id="mute-btn" onclick="SFX.toggleMute()" class="arcade-btn w-10 h-10 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 flex items-center justify-center text-lg shadow" title="사운드 켜기/끄기">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-4 flex flex-col items-center justify-start">
+
+    <!-- ==================== MENU VIEW ==================== -->
+    <section id="menu-view" class="w-full">
+      <!-- Hero Banner -->
+      <div class="mb-6 rounded-3xl bg-gradient-to-r from-indigo-900/70 via-slate-900/80 to-emerald-900/60 border border-white/10 p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-4 shadow-2xl">
+        <div>
+          <span class="inline-block text-xs font-bold tracking-wider uppercase px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 mb-2">
+            9-in-1 Sports Collection
+          </span>
+          <h2 class="font-arcade text-2xl sm:text-3xl text-white mb-1">
+            오늘의 챔피언에 도전하세요!
+          </h2>
+          <p class="text-sm text-slate-300">
+            원하는 종목을 선택해 최고 기록을 경신하고, 9개 종목의 <span class="text-amber-300 font-bold">금메달</span>을 모두 모아보세요. (모바일/PC 지원)
+          </p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="sm:hidden bg-slate-900/80 border border-slate-700 rounded-2xl px-4 py-2 text-center">
+            <div class="text-[11px] text-slate-400">총점</div>
+            <div id="mobile-total-score" class="font-arcade text-xl text-amber-400">0</div>
+          </div>
+          <button onclick="App.resetAllScores()" class="arcade-btn px-4 py-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs sm:text-sm font-semibold">
+            기록 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- 9 Sports Grid -->
+      <div id="sports-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== GAME VIEW ==================== -->
+    <section id="game-view" class="hidden w-full max-w-[820px] flex flex-col items-center gap-3">
+      <!-- Game Top HUD Bar -->
+      <div class="w-full bg-slate-900/90 border border-slate-700/70 rounded-2xl px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+        <div class="flex items-center gap-2">
+          <button onclick="App.goHome()" class="arcade-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs sm:text-sm font-bold text-slate-100 flex items-center gap-1.5">
+            <span>←</span><span>메인 메뉴로</span>
+          </button>
+          <div class="flex items-center gap-1.5 pl-1">
+            <span id="hud-icon" class="text-xl">⚽</span>
+            <span id="hud-title" class="font-arcade text-lg sm:text-xl text-white">축구</span>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-4">
-            <!-- 총 트로피 포인트 -->
-            <div class="bg-slate-800/90 px-3 py-1.5 rounded-xl border border-amber-500/30 flex items-center gap-2">
-                <span class="text-amber-400 text-lg">⭐</span>
-                <div>
-                    <div class="text-[10px] text-slate-400 leading-none">누적 스코어</div>
-                    <div id="total-score-display" class="font-bold text-sm sm:text-base text-amber-300">0</div>
-                </div>
-            </div>
-
-            <!-- 사운드 토글 버튼 -->
-            <button id="sound-toggle" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-lg transition" title="효과음 켜기/끄기">
-                🔊
-            </button>
-
-            <!-- 홈 버튼 (게임 중일 때 표시) -->
-            <button id="home-btn" onclick="goHome()" class="hidden px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 font-bold text-xs sm:text-sm shadow-md transition">
-                🏠 로비로
-            </button>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-1 flex items-center gap-1.5">
+            <span class="text-[11px] text-slate-400">점수</span>
+            <span id="hud-score" class="font-arcade text-lg text-amber-400">0</span>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-1 flex items-center gap-1.5">
+            <span class="text-[11px] text-slate-400" id="hud-extra-label">남은 기회</span>
+            <span id="hud-extra" class="font-arcade text-base text-sky-300">5</span>
+          </div>
+          <div class="hidden sm:flex bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-1 items-center gap-1.5">
+            <span class="text-[11px] text-slate-400">최고</span>
+            <span id="hud-best" class="font-arcade text-base text-emerald-400">0</span>
+          </div>
         </div>
-    </header>
 
-    <!-- 메인 컨텐츠 영역 -->
-    <main class="w-full max-w-5xl flex-1 flex flex-col justify-center my-4">
-        
-        <!-- 1. 로비 (게임 선택 허브) -->
-        <section id="lobby-view" class="w-full space-y-6 animate-fade-in">
-            <!-- 난이도 및 모드 설정 바 -->
-            <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-2">
-                    <span class="text-sky-400 font-bold text-sm sm:text-base">⚙️ 난이도 선택:</span>
-                    <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
-                        <button onclick="setDifficulty('easy')" id="diff-easy" class="diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-emerald-600 text-white">루키 (쉬움)</button>
-                        <button onclick="setDifficulty('normal')" id="diff-normal" class="diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white">프로 (보통)</button>
-                        <button onclick="setDifficulty('hard')" id="diff-hard" class="diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white">올스타 (어려움)</button>
-                    </div>
-                </div>
-                <div class="text-xs sm:text-sm text-slate-400 text-center sm:text-right">
-                    💡 연속 성공 시 <span class="text-amber-400 font-bold">COMBO 보너스</span>가 적용됩니다!
-                </div>
+        <div class="flex items-center gap-1.5">
+          <button id="pause-btn" onclick="App.togglePause()" class="arcade-btn px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold">
+            일시정지
+          </button>
+          <button onclick="App.restartCurrentGame()" class="arcade-btn px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs sm:text-sm font-bold">
+            재시작
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Wrapper + Overlays -->
+      <div class="relative w-full max-w-[800px]">
+        <canvas id="game-canvas" width="800" height="520" class="bg-slate-950 border-2 border-slate-700/80"></canvas>
+
+        <!-- Start / Instructions Overlay -->
+        <div id="overlay-start" class="absolute inset-0 rounded-2xl bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+          <div id="start-emoji" class="text-6xl mb-3 float-slow">⚽</div>
+          <h3 id="start-title" class="font-arcade text-3xl sm:text-4xl text-white mb-2">축구 승부차기</h3>
+          <p id="start-desc" class="text-sm sm:text-base text-slate-200 max-w-md mb-4 leading-relaxed"></p>
+          <div class="bg-slate-900/90 border border-slate-700 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-sky-300 mb-6 max-w-md">
+            <span class="font-bold text-amber-300">조작법: </span><span id="start-controls"></span>
+          </div>
+          <button onclick="App.startGamePlay()" class="arcade-btn px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-slate-950 font-arcade text-2xl shadow-lg shadow-orange-500/40 hover:brightness-110">
+            게임 시작!
+          </button>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="overlay-pause" class="hidden absolute inset-0 rounded-2xl bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+          <div class="text-5xl mb-2">⏸️</div>
+          <h3 class="font-arcade text-3xl text-white mb-5">일시정지</h3>
+          <div class="flex gap-3">
+            <button onclick="App.togglePause()" class="arcade-btn px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-arcade text-xl">계속하기</button>
+            <button onclick="App.restartCurrentGame()" class="arcade-btn px-6 py-3 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-arcade text-xl">다시하기</button>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="overlay-gameover" class="hidden absolute inset-0 rounded-2xl bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+          <div id="over-medal" class="text-6xl mb-2">🏅</div>
+          <h3 id="over-heading" class="font-arcade text-3xl sm:text-4xl text-white mb-1">경기 종료!</h3>
+          <p id="over-new-record" class="hidden text-sm font-bold text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded-full px-3 py-0.5 mb-3">
+            🎉 신기록 달성!
+          </p>
+          <div class="flex items-center gap-4 my-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl px-6 py-3">
+              <div class="text-xs text-slate-400">최종 점수</div>
+              <div id="over-score" class="font-arcade text-3xl text-amber-400">0</div>
             </div>
-
-            <!-- 5개 스포츠 종목 카드 그리드 -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                <!-- 축구 승부차기 -->
-                <div onclick="startGame('soccer')" class="arcade-card rounded-2xl p-5 cursor-pointer flex flex-col justify-between relative overflow-hidden group">
-                    <div class="absolute -right-4 -top-4 text-7xl opacity-10 group-hover:opacity-25 transition transform group-hover:rotate-12">⚽</div>
-                    <div>
-                        <div class="flex justify-between items-start mb-3">
-                            <span class="text-4xl">⚽</span>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">최고: <span id="best-soccer">0</span></span>
-                        </div>
-                        <h2 class="font-display text-xl text-white mb-1">축구 승부차기</h2>
-                        <p class="text-xs text-slate-400 leading-relaxed">골키퍼의 움직임을 피해 골대 구석으로 강력한 슛을 날리세요! 드래그하여 방향과 파워를 조절합니다.</p>
-                    </div>
-                    <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs font-bold text-sky-400">
-                        <span>5라운드 챌린지</span>
-                        <span class="group-hover:translate-x-1 transition">플레이 ▶</span>
-                    </div>
-                </div>
-
-                <!-- 농구 자유투 -->
-                <div onclick="startGame('basketball')" class="arcade-card rounded-2xl p-5 cursor-pointer flex flex-col justify-between relative overflow-hidden group">
-                    <div class="absolute -right-4 -top-4 text-7xl opacity-10 group-hover:opacity-25 transition transform group-hover:rotate-12">🏀</div>
-                    <div>
-                        <div class="flex justify-between items-start mb-3">
-                            <span class="text-4xl">🏀</span>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-orange-500/20 text-orange-300 border border-orange-500/30">최고: <span id="best-basketball">0</span></span>
-                        </div>
-                        <h2 class="font-display text-xl text-white mb-1">농구 자유투 아케이드</h2>
-                        <p class="text-xs text-slate-400 leading-relaxed">제한 시간 45초 동안 림을 향해 공을 던지세요! 림에 닿지 않는 클린샷은 보너스 점수를 얻습니다.</p>
-                    </div>
-                    <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs font-bold text-orange-400">
-                        <span>45초 타임어택</span>
-                        <span class="group-hover:translate-x-1 transition">플레이 ▶</span>
-                    </div>
-                </div>
-
-                <!-- 야구 홈런 더비 -->
-                <div onclick="startGame('baseball')" class="arcade-card rounded-2xl p-5 cursor-pointer flex flex-col justify-between relative overflow-hidden group">
-                    <div class="absolute -right-4 -top-4 text-7xl opacity-10 group-hover:opacity-25 transition transform group-hover:rotate-12">⚾</div>
-                    <div>
-                        <div class="flex justify-between items-start mb-3">
-                            <span class="text-4xl">⚾</span>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">최고: <span id="best-baseball">0</span></span>
-                        </div>
-                        <h2 class="font-display text-xl text-white mb-1">야구 홈런 더비</h2>
-                        <p class="text-xs text-slate-400 leading-relaxed">투수가 던지는 직구와 변화구를 정확한 타이밍에 타격해 담장 밖으로 날려버리세요!</p>
-                    </div>
-                    <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs font-bold text-rose-400">
-                        <span>10구 승부</span>
-                        <span class="group-hover:translate-x-1 transition">플레이 ▶</span>
-                    </div>
-                </div>
-
-                <!-- 양궁 과녁 맞추기 -->
-                <div onclick="startGame('archery')" class="arcade-card rounded-2xl p-5 cursor-pointer flex flex-col justify-between relative overflow-hidden group">
-                    <div class="absolute -right-4 -top-4 text-7xl opacity-10 group-hover:opacity-25 transition transform group-hover:rotate-12">🏹</div>
-                    <div>
-                        <div class="flex justify-between items-start mb-3">
-                            <span class="text-4xl">🏹</span>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">최고: <span id="best-archery">0</span></span>
-                        </div>
-                        <h2 class="font-display text-xl text-white mb-1">양궁 마스터</h2>
-                        <p class="text-xs text-slate-400 leading-relaxed">바람의 세기와 방향을 계산해 활시위를 당기세요! 정중앙 엑스텐(X-10)을 노려보세요.</p>
-                    </div>
-                    <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs font-bold text-sky-400">
-                        <span>6발 정밀 사격</span>
-                        <span class="group-hover:translate-x-1 transition">플레이 ▶</span>
-                    </div>
-                </div>
-
-                <!-- 볼링 스트라이크 -->
-                <div onclick="startGame('bowling')" class="arcade-card rounded-2xl p-5 cursor-pointer flex flex-col justify-between relative overflow-hidden group sm:col-span-2 lg:col-span-1">
-                    <div class="absolute -right-4 -top-4 text-7xl opacity-10 group-hover:opacity-25 transition transform group-hover:rotate-12">🎳</div>
-                    <div>
-                        <div class="flex justify-between items-start mb-3">
-                            <span class="text-4xl">🎳</span>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">최고: <span id="best-bowling">0</span></span>
-                        </div>
-                        <h2 class="font-display text-xl text-white mb-1">볼링 퍼펙트 게임</h2>
-                        <p class="text-xs text-slate-400 leading-relaxed">스핀과 각도를 조절해 10개의 핀을 한 번에 쓰러뜨리세요! 연속 스트라이크로 고득점에 도전하세요.</p>
-                    </div>
-                    <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs font-bold text-purple-400">
-                        <span>5프레임 미니매치</span>
-                        <span class="group-hover:translate-x-1 transition">플레이 ▶</span>
-                    </div>
-                </div>
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl px-6 py-3">
+              <div class="text-xs text-slate-400">최고 기록</div>
+              <div id="over-best" class="font-arcade text-3xl text-emerald-400">0</div>
             </div>
-        </section>
+          </div>
+          <p id="over-summary" class="text-sm text-slate-300 mb-5"></p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button onclick="App.restartCurrentGame()" class="arcade-btn px-6 py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 font-arcade text-xl shadow-lg">
+              다시 도전!
+            </button>
+            <button onclick="App.goHome()" class="arcade-btn px-6 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-arcade text-xl">
+              메인 메뉴로
+            </button>
+          </div>
+        </div>
+      </div>
 
-        <!-- 2. 인게임 화면 -->
-        <section id="game-view" class="hidden w-full flex-col items-center">
-            <!-- 상단 HUD (점수, 콤보, 남은 기회/시간) -->
-            <div class="w-full bg-slate-900/90 border border-slate-700 rounded-2xl p-3 mb-3 flex items-center justify-between shadow-lg">
-                <div class="flex items-center gap-3">
-                    <span id="hud-icon" class="text-2xl sm:text-3xl">⚽</span>
-                    <div>
-                        <h3 id="hud-title" class="font-display text-base sm:text-lg text-white">축구 승부차기</h3>
-                        <p id="hud-guide" class="text-[11px] sm:text-xs text-sky-300">드래그해서 슛 방향과 세기를 정하세요!</p>
-                    </div>
-                </div>
+      <!-- Bottom Quick Tip -->
+      <div class="w-full max-w-[800px] text-center text-xs text-slate-400 px-2">
+        💡 <span id="bottom-tip">마우스 또는 터치로 간편하게 조작할 수 있습니다.</span>
+      </div>
+    </section>
+  </main>
 
-                <div class="flex items-center gap-3 sm:gap-6">
-                    <!-- 콤보 배지 -->
-                    <div id="combo-box" class="hidden px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-white font-display text-xs sm:text-sm animate-bounce shadow">
-                        <span id="hud-combo">2</span> COMBO!
-                    </div>
-                    <!-- 남은 기회 / 시간 -->
-                    <div class="text-center">
-                        <div id="hud-sub-label" class="text-[10px] text-slate-400">남은 기회</div>
-                        <div id="hud-sub-val" class="font-bold text-sm sm:text-lg text-emerald-400">5</div>
-                    </div>
-                    <!-- 현재 점수 -->
-                    <div class="text-right min-w-[60px]">
-                        <div class="text-[10px] text-slate-400">SCORE</div>
-                        <div id="hud-score" class="font-display text-lg sm:text-2xl text-amber-400">0</div>
-                    </div>
-                </div>
-            </div>
+  <footer class="w-full text-center py-4 text-xs text-slate-500">
+    종합 스포츠 아케이드 9종 게임 · HTML5 Canvas & Web Audio API
+  </footer>
 
-            <!-- 캔버스 컨테이너 -->
-            <div id="canvas-wrapper" class="relative w-full h-[55vh] sm:h-[62vh] min-h-[360px] max-h-[600px] bg-slate-950 rounded-2xl border-2 border-slate-700 shadow-2xl overflow-hidden">
-                <canvas id="game-canvas"></canvas>
-
-                <!-- 야구 전용 스윙 버튼 (모바일/PC 공용 보조 컨트롤) -->
-                <button id="baseball-swing-btn" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 px-8 py-4 rounded-full btn-amber font-display text-xl text-white tracking-wider shadow-2xl z-10 active:scale-95">
-                    🏏 스윙! (SPACE / 탭)
-                </button>
-
-                <!-- 게임 종료 결과 오버레이 -->
-                <div id="result-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
-                    <div id="result-badge" class="text-5xl sm:text-6xl mb-3 animate-bounce">🏆</div>
-                    <h2 id="result-title" class="font-display text-2xl sm:text-4xl text-amber-400 mb-1">경기 종료!</h2>
-                    <p id="result-desc" class="text-sm text-slate-300 mb-5">훌륭한 플레이였습니다!</p>
-                    
-                    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 w-full max-w-xs mb-6 space-y-2">
-                        <div class="flex justify-between text-sm">
-                            <span class="text-slate-400">최종 점수</span>
-                            <span id="result-score" class="font-bold text-amber-300 text-lg">0</span>
-                        </div>
-                        <div class="flex justify-between text-sm">
-                            <span class="text-slate-400">최대 콤보</span>
-                            <span id="result-combo" class="font-bold text-sky-400">0 COMBO</span>
-                        </div>
-                        <div id="new-record-tag" class="hidden text-xs font-bold text-rose-400 pt-1 border-t border-slate-800">
-                            🎉 신기록 달성!
-                        </div>
-                    </div>
-
-                    <div class="flex gap-3">
-                        <button onclick="restartCurrentGame()" class="px-6 py-3 rounded-xl btn-arcade font-bold text-white text-sm sm:text-base">
-                            🔄 다시 도전
-                        </button>
-                        <button onclick="goHome()" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-white text-sm sm:text-base transition">
-                            🏠 종목 선택
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- 하단 안내 푸터 -->
-    <footer class="w-full max-w-5xl text-center text-xs text-slate-500 py-2">
-        마우스 드래그 또는 터치 스와이프로 모든 스포츠 게임을 직관적으로 조작할 수 있습니다.
-    </footer>
+  <!-- Custom Confirm Modal (No browser alert/confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h4 class="font-arcade text-2xl text-white mb-2">기록을 초기화할까요?</h4>
+      <p class="text-sm text-slate-300 mb-5">모든 종목의 최고 기록과 메달이 삭제됩니다.</p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="App.closeConfirmModal()" class="arcade-btn px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">취소</button>
+        <button onclick="App.confirmResetScores()" class="arcade-btn px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm">초기화</button>
+      </div>
+    </div>
+  </div>
 
 <script>
-/**
- * ============================================================================
- * 1. 사운드 시스템 (Web Audio API 기반 합성 효과음 - 외부 파일 불필요)
- * ============================================================================
- */
-class SoundEngine {
-    constructor() {
-        this.ctx = null;
-        this.enabled = true;
+/* =====================================================================
+   1. Web Audio API Sound Effects Engine (No external sound files)
+===================================================================== */
+const SFX = {
+  ctx: null,
+  muted: false,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
     }
-
-    init() {
-        if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            this.ctx = new AudioCtx();
-        }
-        if (this.ctx.state === 'suspended') {
-            this.ctx.resume();
-        }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
     }
-
-    playTone(freq, type, duration, vol = 0.2, slideTo = null) {
-        if (!this.enabled) return;
-        this.init();
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-        if (slideTo) {
-            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
-        }
-        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + duration);
-    }
-
-    // 효과음 프리셋
-    kick() { this.playTone(140, 'triangle', 0.18, 0.4, 45); }
-    swoosh() { this.playTone(320, 'sine', 0.25, 0.15, 110); }
-    batHit() {
-        this.playTone(280, 'square', 0.12, 0.3, 90);
-        this.playTone(880, 'sine', 0.15, 0.25, 440);
-    }
-    pinHit() {
-        this.playTone(600, 'triangle', 0.1, 0.25, 200);
-        setTimeout(() => this.playTone(750, 'sine', 0.12, 0.2, 300), 40);
-    }
-    score(combo = 1) {
-        const base = 440 + Math.min(combo, 8) * 55;
-        this.playTone(base, 'sine', 0.15, 0.25);
-        setTimeout(() => this.playTone(base * 1.25, 'sine', 0.25, 0.25), 90);
-    }
-    fail() {
-        this.playTone(220, 'sawtooth', 0.25, 0.2, 130);
-    }
-    fanfare() {
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((n, i) => {
-            setTimeout(() => this.playTone(n, 'triangle', 0.3, 0.25), i * 110);
-        });
-    }
-}
-
-const sfx = new SoundEngine();
-
-function toggleSound() {
-    sfx.enabled = !sfx.enabled;
-    document.getElementById('sound-toggle').textContent = sfx.enabled ? '🔊' : '🔇';
-}
-
-/**
- * ============================================================================
- * 2. 전역 상태 및 스토리지 관리
- * ============================================================================
- */
-const state = {
-    difficulty: 'easy', // easy, normal, hard
-    currentGame: null,
-    score: 0,
-    combo: 0,
-    maxCombo: 0,
-    bestScores: {
-        soccer: 0,
-        basketball: 0,
-        baseball: 0,
-        archery: 0,
-        bowling: 0
-    },
-    totalScore: 0
+  },
+  toggleMute() {
+    this.muted = !this.muted;
+    document.getElementById('mute-btn').textContent = this.muted ? '🔇' : '🔊';
+  },
+  playTone(freq, type, duration, vol = 0.14, freqEnd = null) {
+    if (this.muted) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (freqEnd !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+      }
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (e) {}
+  },
+  click() { this.playTone(520, 'sine', 0.06, 0.08, 660); },
+  kick() { this.playTone(150, 'triangle', 0.14, 0.25, 45); },
+  bounce() { this.playTone(280, 'sine', 0.09, 0.12, 160); },
+  hit() { this.playTone(420, 'square', 0.08, 0.1, 180); },
+  bat() { this.playTone(240, 'triangle', 0.12, 0.28, 720); },
+  bow() { this.playTone(300, 'sawtooth', 0.12, 0.12, 120); },
+  putt() { this.playTone(200, 'sine', 0.08, 0.15, 90); },
+  pinCrash() {
+    this.playTone(620, 'square', 0.12, 0.12, 220);
+    setTimeout(() => this.playTone(840, 'triangle', 0.1, 0.1, 310), 40);
+  },
+  whistle() {
+    this.playTone(1850, 'sine', 0.25, 0.09, 2050);
+    setTimeout(() => this.playTone(1900, 'sine', 0.2, 0.07, 1750), 160);
+  },
+  score() {
+    this.playTone(523, 'triangle', 0.1, 0.14);
+    setTimeout(() => this.playTone(659, 'triangle', 0.1, 0.14), 80);
+    setTimeout(() => this.playTone(784, 'triangle', 0.18, 0.16), 160);
+  },
+  cheer() {
+    [523, 659, 784, 1046].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.12), i * 75);
+    });
+  },
+  miss() {
+    this.playTone(220, 'sawtooth', 0.22, 0.1, 110);
+  }
 };
 
-// 로컬 스토리지 불러오기
-function loadStats() {
+/* =====================================================================
+   2. LocalStorage Score & Medal Manager
+===================================================================== */
+const STORE_KEY = 'kr_sports_arcade_9in1_v1';
+const Store = {
+  data: {},
+  load() {
     try {
-        const saved = JSON.parse(localStorage.getItem('sports_arcade_stats'));
-        if (saved) {
-            state.bestScores = { ...state.bestScores, ...saved.bestScores };
-            state.totalScore = saved.totalScore || 0;
-        }
-    } catch (e) {}
-    updateLobbyUI();
-}
-
-function saveStats() {
+      const raw = localStorage.getItem(STORE_KEY);
+      this.data = raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      this.data = {};
+    }
+  },
+  save() {
     try {
-        localStorage.setItem('sports_arcade_stats', JSON.stringify({
-            bestScores: state.bestScores,
-            totalScore: state.totalScore
-        }));
+      localStorage.setItem(STORE_KEY, JSON.stringify(this.data));
     } catch (e) {}
-    updateLobbyUI();
-}
-
-function updateLobbyUI() {
-    document.getElementById('total-score-display').textContent = state.totalScore.toLocaleString();
-    for (const key in state.bestScores) {
-        const el = document.getElementById(`best-${key}`);
-        if (el) el.textContent = state.bestScores[key].toLocaleString();
+  },
+  getBest(id) {
+    return this.data[id] || 0;
+  },
+  setScore(id, score) {
+    const prev = this.getBest(id);
+    if (score > prev) {
+      this.data[id] = score;
+      this.save();
+      return true;
     }
-}
+    return false;
+  },
+  getTotal() {
+    return Object.values(this.data).reduce((a, b) => a + (Number(b) || 0), 0);
+  },
+  getMedal(sport, score) {
+    if (score >= sport.medals[2]) return { icon: '🥇', name: '금메달' };
+    if (score >= sport.medals[1]) return { icon: '🥈', name: '은메달' };
+    if (score >= sport.medals[0]) return { icon: '🥉', name: '동메달' };
+    return { icon: '🎯', name: '도전중' };
+  },
+  getGoldCount(sports) {
+    return sports.filter(s => this.getBest(s.id) >= s.medals[2]).length;
+  },
+  resetAll() {
+    this.data = {};
+    this.save();
+  }
+};
 
-function setDifficulty(diff) {
-    state.difficulty = diff;
-    document.querySelectorAll('.diff-btn').forEach(btn => {
-        btn.className = 'diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white';
-    });
-    const activeColors = {
-        easy: 'bg-emerald-600 text-white',
-        normal: 'bg-sky-600 text-white',
-        hard: 'bg-rose-600 text-white'
-    };
-    const activeBtn = document.getElementById(`diff-${diff}`);
-    activeBtn.className = `diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${activeColors[diff]}`;
-    sfx.playTone(520, 'sine', 0.08, 0.15);
-}
+/* =====================================================================
+   3. Sports Catalog (9 Mini-Games)
+===================================================================== */
+const SPORTS = [
+  {
+    id: 'soccer',
+    icon: '⚽',
+    title: '축구',
+    subtitle: '승부차기 슈팅',
+    shortDesc: '움직이는 골키퍼를 피해 골대 구석으로 강슛!',
+    desc: '골키퍼의 움직임을 읽고 골대 안으로 정확하게 슛하세요. 구석으로 찰수록 보너스 점수를 얻습니다!',
+    controls: '골대 방향을 마우스/터치로 클릭(또는 탭)하여 슛',
+    accent: '#22c55e',
+    medals: [20, 45, 70]
+  },
+  {
+    id: 'basketball',
+    icon: '🏀',
+    title: '농구',
+    subtitle: '자유투 아케이드',
+    shortDesc: '각도와 파워를 조절해 연속 3점 슛에 도전!',
+    desc: '공을 뒤로 당겨 포물선을 그린 뒤 림에 넣으세요. 연속 성공 시 골대가 좌우로 움직입니다!',
+    controls: '공을 드래그해 뒤로 당겼다가 놓기 (슬링샷 방식)',
+    accent: '#f97316',
+    medals: [15, 35, 60]
+  },
+  {
+    id: 'baseball',
+    icon: '⚾',
+    title: '야구',
+    subtitle: '홈런 더비',
+    shortDesc: '스트라이크 존에 들어올 때 타이밍 맞춰 스윙!',
+    desc: '투수가 던지는 직구와 변화구를 보고 배트를 휘두르세요. 정타를 맞추면 통쾌한 홈런!',
+    controls: '화면 클릭/터치 또는 스페이스바로 스윙',
+    accent: '#ef4444',
+    medals: [20, 50, 85]
+  },
+  {
+    id: 'tabletennis',
+    icon: '🏓',
+    title: '탁구',
+    subtitle: '스피드 핑퐁 랠리',
+    shortDesc: 'AI와의 숨 막히는 초고속 탁구 랠리 대결!',
+    desc: '라켓의 끝부분으로 치면 더 날카로운 각도로 꺾입니다. 먼저 7점을 획득해 승리하세요!',
+    controls: '마우스/터치 이동 또는 ← / → 방향키',
+    accent: '#3b82f6',
+    medals: [15, 35, 60]
+  },
+  {
+    id: 'dodgeball',
+    icon: '🔴',
+    title: '피구',
+    subtitle: '코트 서바이벌',
+    shortDesc: '날아오는 공을 피하고 주워 던져 상대를 아웃!',
+    desc: '상대방의 공을 피해 움직이고, 공을 잡았을 때 클릭해 던져 AI 선수를 모두 맞히세요!',
+    controls: 'WASD/방향키 또는 터치 드래그로 이동, 클릭으로 투구',
+    accent: '#ec4899',
+    medals: [20, 45, 75]
+  },
+  {
+    id: 'bowling',
+    icon: '🎳',
+    title: '볼링',
+    subtitle: '스트라이크 챌린지',
+    shortDesc: '10개의 핀을 향해 굴려 스트라이크를 노리세요!',
+    desc: '공의 위치와 방향을 맞춘 뒤 힘차게 굴려 핀을 쓰러뜨리세요. 총 5프레임으로 승부합니다!',
+    controls: '공을 아래에서 위(핀 방향)로 드래그해 던지기',
+    accent: '#a855f7',
+    medals: [25, 45, 65]
+  },
+  {
+    id: 'archery',
+    icon: '🏹',
+    title: '양궁',
+    subtitle: '텐텐 명중 승부',
+    shortDesc: '바람을 읽고 활시위를 당겨 10점 과녁 명중!',
+    desc: '매 발마다 바람의 방향과 세기가 바뀝니다. 조준점을 보정해 움직이는 과녁의 정중앙을 쏘세요!',
+    controls: '클릭/터치로 꾹 눌러 조준 후 놓아서 발사',
+    accent: '#14b8a6',
+    medals: [25, 45, 60]
+  },
+  {
+    id: 'golf',
+    icon: '⛳',
+    title: '골프',
+    subtitle: '미니 퍼팅 코스',
+    shortDesc: '장애물을 피해 최소 타수로 홀인원 도전!',
+    desc: '벽과 벙커를 계산해 공을 홀컵에 넣으세요. 총 4개의 코스를 적은 타수로 완주할수록 고득점!',
+    controls: '공을 뒤로 드래그해 방향과 파워를 조절 후 놓기',
+    accent: '#84cc16',
+    medals: [20, 40, 60]
+  },
+  {
+    id: 'tennis',
+    icon: '🎾',
+    title: '테니스',
+    subtitle: '코트 챔피언십',
+    shortDesc: '코트를 누비며 네트 너머로 강력한 스트로크!',
+    desc: '상대방의 샷을 받아쳐 라인 안쪽으로 꽂아 넣으세요. 공이 가까워지면 클릭/스페이스로 강타!',
+    controls: '마우스/터치/방향키로 이동 (자동 또는 클릭으로 스윙)',
+    accent: '#eab308',
+    medals: [15, 35, 55]
+  }
+];
 
-/**
- * ============================================================================
- * 3. 캔버스 및 파티클/플로팅 텍스트 시각효과 엔진
- * ============================================================================
- */
-const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
-let animFrameId = null;
-let activeEngine = null;
-
-// 파티클 및 떠오르는 점수 텍스트
-let particles = [];
-let floatingTexts = [];
-
-function spawnParticles(x, y, color, count = 20) {
-    for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 2 + Math.random() * 6;
-        particles.push({
-            x, y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 2,
-            life: 1.0,
-            color,
-            size: 3 + Math.random() * 4
-        });
+/* =====================================================================
+   4. Floating Text Feedback Helper
+===================================================================== */
+const FloatText = {
+  items: [],
+  clear() { this.items = []; },
+  add(x, y, text, color = '#fde047', size = 28) {
+    this.items.push({ x, y, text, color, size, life: 1.0 });
+  },
+  update(dt) {
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const f = this.items[i];
+      f.y -= 42 * dt;
+      f.life -= dt * 1.15;
+      if (f.life <= 0) this.items.splice(i, 1);
     }
-}
+  },
+  draw(ctx) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    for (const f of this.items) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
+      ctx.font = `900 ${f.size}px "Jua", "Noto Sans KR", sans-serif`;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.restore();
+  }
+};
 
-function spawnFloatingText(x, y, text, color = '#fbbf24') {
-    floatingTexts.push({ x, y, text, color, life: 1.0 });
-}
+/* =====================================================================
+   5. Individual Mini-Game Implementations (W=800, H=520)
+===================================================================== */
+const W = 800, H = 520;
 
-function updateAndDrawEffects() {
-    // 파티클
-    for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.25;
-        p.life -= 0.025;
-        if (p.life <= 0) {
-            particles.splice(i, 1);
-            continue;
+const Games = {
+  /* ------------------- 1. 축구 (Soccer Penalty Shootout) ------------------- */
+  soccer: {
+    shotsLeft: 5,
+    score: 0,
+    state: 'aim', // aim, flying, reset
+    timer: 0,
+    aimX: W / 2,
+    aimY: 190,
+    ball: { x: W / 2, y: 445, r: 16, vx: 0, vy: 0, z: 1 },
+    target: { x: W / 2, y: 190 },
+    keeper: { x: W / 2, y: 205, w: 66, h: 90, dir: 1, speed: 190, diveTimer: 0 },
+    streak: 0,
+    init() {
+      this.shotsLeft = 5;
+      this.score = 0;
+      this.streak = 0;
+      this.resetKick();
+      App.setHud(0, '5회', '남은 킥');
+    },
+    resetKick() {
+      this.state = 'aim';
+      this.ball = { x: W / 2, y: 445, r: 18, vx: 0, vy: 0, z: 1 };
+      this.keeper.x = W / 2;
+      this.keeper.diveTimer = 0;
+      this.keeper.speed = 185 + (5 - this.shotsLeft) * 32;
+    },
+    onMove(x, y) {
+      this.aimX = Math.max(150, Math.min(650, x));
+      this.aimY = Math.max(85, Math.min(280, y));
+    },
+    onDown(x, y) {
+      if (this.state !== 'aim') return;
+      this.onMove(x, y);
+      this.target.x = this.aimX;
+      this.target.y = this.aimY;
+      const dx = this.target.x - this.ball.x;
+      const dy = this.target.y - this.ball.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const speed = 780;
+      this.ball.vx = (dx / dist) * speed;
+      this.ball.vy = (dy / dist) * speed;
+      this.state = 'flying';
+      SFX.kick();
+    },
+    update(dt) {
+      // Keeper patrol
+      if (this.state !== 'reset') {
+        this.keeper.x += this.keeper.dir * this.keeper.speed * dt;
+        if (this.keeper.x < 220) { this.keeper.x = 220; this.keeper.dir = 1; }
+        if (this.keeper.x > 580) { this.keeper.x = 580; this.keeper.dir = -1; }
+      }
+      if (this.state === 'flying') {
+        this.ball.x += this.ball.vx * dt;
+        this.ball.y += this.ball.vy * dt;
+        this.ball.z = Math.max(0.55, 1 - (445 - this.ball.y) / 520);
+        if (this.ball.y <= this.target.y) {
+          this.resolveShot();
         }
-        ctx.save();
-        ctx.globalAlpha = p.life;
-        ctx.fillStyle = p.color;
+      } else if (this.state === 'reset') {
+        this.timer -= dt;
+        if (this.timer <= 0) {
+          if (this.shotsLeft <= 0) {
+            App.finishGame(this.score, `최종 ${this.score}점을 기록했습니다!`);
+          } else {
+            this.resetKick();
+          }
+        }
+      }
+    },
+    resolveShot() {
+      this.shotsLeft--;
+      const inGoal = this.ball.x > 170 && this.ball.x < 630 && this.ball.y > 95 && this.ball.y < 275;
+      const saved = Math.abs(this.ball.x - this.keeper.x) < this.keeper.w * 0.58 && this.ball.y > 140;
+      if (!inGoal) {
+        SFX.miss();
+        this.streak = 0;
+        FloatText.add(this.ball.x, this.ball.y, '아쉬운 빗나감!', '#f87171', 30);
+      } else if (saved) {
+        SFX.miss();
+        this.streak = 0;
+        FloatText.add(this.ball.x, this.ball.y - 20, '골키퍼 선방!', '#fb923c', 32);
+      } else {
+        this.streak++;
+        const isCorner = (this.ball.x < 250 || this.ball.x > 550) && this.ball.y < 165;
+        const pts = (isCorner ? 15 : 10) + (this.streak >= 2 ? 5 : 0);
+        this.score += pts;
+        SFX.cheer();
+        FloatText.add(this.ball.x, this.ball.y - 10, isCorner ? `원더골! +${pts}` : `골인!! +${pts}`, '#4ade80', 34);
+      }
+      App.setHud(this.score, `${this.shotsLeft}회`, '남은 킥');
+      this.state = 'reset';
+      this.timer = 1.05;
+    },
+    draw(ctx) {
+      // Sky / Stadium
+      const sky = ctx.createLinearGradient(0, 0, 0, 260);
+      sky.addColorStop(0, '#0f172a');
+      sky.addColorStop(1, '#1e3a5f');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, 260);
+      // Crowd dots
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let i = 0; i < 65; i++) {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.arc((i * 37) % W, 45 + (i * 19) % 100, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Pitch
+      const grass = ctx.createLinearGradient(0, 250, 0, H);
+      grass.addColorStop(0, '#166534');
+      grass.addColorStop(1, '#14532d');
+      ctx.fillStyle = grass;
+      ctx.fillRect(0, 250, W, H - 250);
+      // Pitch stripes
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      for (let y = 260; y < H; y += 52) ctx.fillRect(0, y, W, 26);
+
+      // Goal net
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(160, 90, 480, 185);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1;
+      for (let x = 180; x < 640; x += 24) {
+        ctx.beginPath(); ctx.moveTo(x, 90); ctx.lineTo(x, 275); ctx.stroke();
+      }
+      for (let y = 110; y < 275; y += 22) {
+        ctx.beginPath(); ctx.moveTo(160, y); ctx.lineTo(640, y); ctx.stroke();
+      }
+      // Goal posts
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(160, 90, 480, 185);
+
+      // Goalkeeper
+      const k = this.keeper;
+      ctx.save();
+      ctx.translate(k.x, k.y);
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath(); ctx.ellipse(0, 62, 32, 9, 0, 0, Math.PI * 2); ctx.fill();
+      // body
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.roundRect(-20, -15, 40, 48, 10); ctx.fill();
+      // head
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath(); ctx.arc(0, -30, 14, 0, Math.PI * 2); ctx.fill();
+      // gloves/arms
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-34, -8, 16, 14);
+      ctx.fillRect(18, -8, 16, 14);
+      // shorts
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-18, 30, 36, 16);
+      // legs
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-16, 46, 10, 18);
+      ctx.fillRect(6, 46, 10, 18);
+      ctx.restore();
+
+      // Aim reticle
+      if (this.state === 'aim') {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(this.ball.x, this.ball.y);
+        ctx.lineTo(this.aimX, this.aimY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(this.aimX, this.aimY, 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(this.aimX, this.aimY, 4, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-    }
+      }
 
-    // 텍스트
-    for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        const ft = floatingTexts[i];
-        ft.y -= 1.2;
-        ft.life -= 0.02;
-        if (ft.life <= 0) {
-            floatingTexts.splice(i, 1);
-            continue;
+      // Ball
+      const b = this.ball;
+      const br = b.r * b.z;
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(b.x, b.y + br * 0.9, br * 0.9, br * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, br, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.arc(b.x, b.y, br * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(b.x, b.y, br, 0, Math.PI * 2); ctx.stroke();
+    }
+  },
+
+  /* ------------------- 2. 농구 (Basketball Slingshot) ------------------- */
+  basketball: {
+    score: 0,
+    shotsLeft: 7,
+    streak: 0,
+    ball: { x: 170, y: 390, vx: 0, vy: 0, r: 20, active: false, scored: false },
+    hoop: { x: 640, y: 200, dir: 1, speed: 0 },
+    dragging: false,
+    dragX: 170,
+    dragY: 390,
+    init() {
+      this.score = 0;
+      this.shotsLeft = 7;
+      this.streak = 0;
+      this.hoop = { x: 640, y: 200, dir: 1, speed: 0 };
+      this.resetBall();
+      App.setHud(0, '7구', '남은 공');
+    },
+    resetBall() {
+      this.ball = { x: 170, y: 390, vx: 0, vy: 0, r: 20, active: false, scored: false };
+      this.dragging = false;
+      this.hoop.speed = this.streak >= 2 ? 75 + this.streak * 12 : 0;
+    },
+    onDown(x, y) {
+      if (this.ball.active) return;
+      if (Math.hypot(x - this.ball.x, y - this.ball.y) < 95) {
+        this.dragging = true;
+        this.dragX = x;
+        this.dragY = y;
+      }
+    },
+    onMove(x, y) {
+      if (!this.dragging) return;
+      this.dragX = x;
+      this.dragY = y;
+    },
+    onUp() {
+      if (!this.dragging) return;
+      this.dragging = false;
+      const dx = this.ball.x - this.dragX;
+      const dy = this.ball.y - this.dragY;
+      if (Math.hypot(dx, dy) < 18) return;
+      this.ball.vx = Math.max(120, Math.min(820, dx * 6.2));
+      this.ball.vy = Math.max(-980, Math.min(-180, dy * 6.2));
+      this.ball.active = true;
+      SFX.bounce();
+    },
+    update(dt) {
+      if (this.hoop.speed > 0) {
+        this.hoop.x += this.hoop.dir * this.hoop.speed * dt;
+        if (this.hoop.x < 500) { this.hoop.x = 500; this.hoop.dir = 1; }
+        if (this.hoop.x > 700) { this.hoop.x = 700; this.hoop.dir = -1; }
+      }
+      if (!this.ball.active) return;
+      const b = this.ball;
+      b.vy += 1050 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      // Backboard bounce
+      const boardX = this.hoop.x + 36;
+      if (b.x + b.r > boardX && b.x - b.r < boardX + 16 && b.y > this.hoop.y - 75 && b.y < this.hoop.y + 30) {
+        b.vx = -Math.abs(b.vx) * 0.58;
+        b.x = boardX - b.r;
+        SFX.bounce();
+      }
+      // Score detection through rim
+      if (!b.scored && b.vy > 0 && b.y > this.hoop.y - 6 && b.y < this.hoop.y + 22 &&
+          b.x > this.hoop.x - 32 && b.x < this.hoop.x + 28) {
+        b.scored = true;
+        this.streak++;
+        const pts = 10 + (this.streak >= 2 ? 5 : 0);
+        this.score += pts;
+        SFX.cheer();
+        FloatText.add(this.hoop.x, this.hoop.y - 35, this.streak >= 2 ? `연속 스위치! +${pts}` : `골인! +${pts}`, '#fbbf24', 32);
+      }
+      // Out / Floor
+      if (b.y > H + 30 || b.x > W + 40) {
+        this.shotsLeft--;
+        if (!b.scored) {
+          this.streak = 0;
+          SFX.miss();
+          FloatText.add(400, 260, '노골!', '#f87171', 28);
         }
-        ctx.save();
-        ctx.globalAlpha = ft.life;
-        ctx.font = '900 22px "Noto Sans KR", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#000';
-        ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-        ctx.restore();
+        App.setHud(this.score, `${this.shotsLeft}구`, '남은 공');
+        if (this.shotsLeft <= 0) {
+          App.finishGame(this.score, `최종 ${this.score}점 달성!`);
+        } else {
+          this.resetBall();
+        }
+      }
+    },
+    draw(ctx) {
+      // Court bg
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#1e1b4b');
+      bg.addColorStop(1, '#312e81');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      // Hardwood floor
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect(0, 445, W, H - 445);
+      ctx.fillStyle = '#c2410c';
+      ctx.fillRect(0, 445, W, 6);
+
+      // Hoop pole & backboard
+      const h = this.hoop;
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(h.x + 42, h.y + 10, 12, H - h.y);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(h.x + 36, h.y - 75, 14, 105);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(h.x + 36, h.y - 40, 14, 42);
+
+      // Net
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 2;
+      for (let i = -24; i <= 24; i += 12) {
+        ctx.beginPath();
+        ctx.moveTo(h.x + i, h.y);
+        ctx.lineTo(h.x + i * 0.65, h.y + 42);
+        ctx.stroke();
+      }
+      // Rim
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(h.x - 32, h.y);
+      ctx.lineTo(h.x + 36, h.y);
+      ctx.stroke();
+
+      // Trajectory preview
+      if (this.dragging && !this.ball.active) {
+        const dx = this.ball.x - this.dragX;
+        const dy = this.ball.y - this.dragY;
+        const vx = Math.max(120, Math.min(820, dx * 6.2));
+        const vy = Math.max(-980, Math.min(-180, dy * 6.2));
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.8)';
+        for (let t = 0.05; t < 0.7; t += 0.06) {
+          const px = this.ball.x + vx * t;
+          const py = this.ball.y + vy * t + 0.5 * 1050 * t * t;
+          ctx.beginPath();
+          ctx.arc(px, py, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Basketball
+      const b = this.ball;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#431407';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b.x - b.r, b.y); ctx.lineTo(b.x + b.r, b.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b.x, b.y - b.r); ctx.lineTo(b.x, b.y + b.r); ctx.stroke();
     }
-}
+  },
 
-function resizeCanvas() {
-    const wrapper = document.getElementById('canvas-wrapper');
-    if (!wrapper) return;
-    const rect = wrapper.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-    if (activeEngine && activeEngine.onResize) {
-        activeEngine.onResize();
+  /* ------------------- 3. 야구 (Baseball Home Run Derby) ------------------- */
+  baseball: {
+    score: 0,
+    outs: 0,
+    maxOuts: 5,
+    pitchState: 'ready', // ready, pitching, hit, wait
+    timer: 0.7,
+    ball: { x: 400, y: 155, r: 6, vx: 0, vy: 0, scale: 0.45 },
+    swingTimer: 0,
+    strikeY: 385,
+    init() {
+      this.score = 0;
+      this.outs = 0;
+      this.pitchState = 'ready';
+      this.timer = 0.8;
+      this.swingTimer = 0;
+      App.setHud(0, '5아웃', '남은 기회');
+    },
+    onDown() { this.swing(); },
+    onKey(code) { if (code === 'Space') this.swing(); },
+    swing() {
+      if (this.swingTimer > 0) return;
+      this.swingTimer = 0.25;
+      if (this.pitchState !== 'pitching') return;
+      const dist = Math.abs(this.ball.y - this.strikeY);
+      if (dist < 22) {
+        this.score += 20;
+        SFX.bat(); SFX.cheer();
+        FloatText.add(400, 290, '초대형 홈런!! +20', '#fde047', 38);
+        this.launchBall(-180 + Math.random() * 360, -560);
+      } else if (dist < 52) {
+        this.score += 10;
+        SFX.bat();
+        FloatText.add(400, 300, '2루타! +10', '#4ade80', 32);
+        this.launchBall(-240 + Math.random() * 480, -400);
+      } else if (dist < 82) {
+        this.score += 5;
+        SFX.hit();
+        FloatText.add(400, 310, '안타! +5', '#38bdf8', 28);
+        this.launchBall(-280 + Math.random() * 560, -280);
+      } else {
+        this.outs++;
+        SFX.miss();
+        FloatText.add(400, 330, '헛스윙! 아웃', '#f87171', 30);
+        this.pitchState = 'wait';
+        this.timer = 0.9;
+      }
+      App.setHud(this.score, `${this.maxOuts - this.outs}아웃`, '남은 기회');
+    },
+    launchBall(vx, vy) {
+      this.ball.vx = vx;
+      this.ball.vy = vy;
+      this.pitchState = 'hit';
+      this.timer = 1.0;
+    },
+    update(dt) {
+      if (this.swingTimer > 0) this.swingTimer -= dt;
+      if (this.pitchState === 'ready') {
+        this.timer -= dt;
+        if (this.timer <= 0) {
+          this.ball = { x: 400, y: 155, r: 10, vx: (Math.random() - 0.5) * 28, vy: 285 + Math.random() * 145, scale: 0.45 };
+          this.pitchState = 'pitching';
+        }
+      } else if (this.pitchState === 'pitching') {
+        this.ball.x += this.ball.vx * dt;
+        this.ball.y += this.ball.vy * dt;
+        this.ball.scale = 0.45 + (this.ball.y - 155) / 260 * 0.9;
+        if (this.ball.y > 465) {
+          this.outs++;
+          SFX.miss();
+          FloatText.add(400, 340, '스트라이크! 아웃', '#f87171', 30);
+          App.setHud(this.score, `${this.maxOuts - this.outs}아웃`, '남은 기회');
+          this.pitchState = 'wait';
+          this.timer = 0.85;
+        }
+      } else if (this.pitchState === 'hit') {
+        this.ball.x += this.ball.vx * dt;
+        this.ball.y += this.ball.vy * dt;
+        this.ball.scale = Math.max(0.25, this.ball.scale - dt * 0.8);
+        this.timer -= dt;
+        if (this.timer <= 0) {
+          this.pitchState = 'ready';
+          this.timer = 0.65;
+        }
+      } else if (this.pitchState === 'wait') {
+        this.timer -= dt;
+        if (this.timer <= 0) {
+          if (this.outs >= this.maxOuts) {
+            App.finishGame(this.score, `최종 ${this.score}점을 기록했습니다!`);
+          } else {
+            this.pitchState = 'ready';
+            this.timer = 0.65;
+          }
+        }
+      }
+    },
+    draw(ctx) {
+      // Field sky
+      ctx.fillStyle = '#0c4a6e';
+      ctx.fillRect(0, 0, W, 175);
+      // Outfield grass
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 175, W, H - 175);
+      // Dirt diamond
+      ctx.fillStyle = '#a16207';
+      ctx.beginPath();
+      ctx.moveTo(400, 185); ctx.lineTo(680, 415); ctx.lineTo(400, 520); ctx.lineTo(120, 415);
+      ctx.closePath(); ctx.fill();
+      // Mound
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath(); ctx.ellipse(400, 185, 45, 16, 0, 0, Math.PI * 2); ctx.fill();
+      // Pitcher
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.roundRect(386, 138, 28, 38, 8); ctx.fill();
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath(); ctx.arc(400, 128, 11, 0, Math.PI * 2); ctx.fill();
+
+      // Strike zone box
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 5]);
+      ctx.strokeRect(345, this.strikeY - 35, 110, 70);
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+      ctx.fillRect(345, this.strikeY - 35, 110, 70);
+
+      // Home plate
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(372, 430); ctx.lineTo(428, 430); ctx.lineTo(428, 452); ctx.lineTo(400, 468); ctx.lineTo(372, 452);
+      ctx.closePath(); ctx.fill();
+
+      // Bat animation
+      ctx.save();
+      ctx.translate(310, 405);
+      const angle = this.swingTimer > 0 ? -0.9 + (0.25 - this.swingTimer) * 7.5 : -0.95;
+      ctx.rotate(angle);
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.roundRect(0, -8, 128, 16, 8); ctx.fill();
+      ctx.restore();
+
+      // Ball
+      if (this.pitchState === 'pitching' || this.pitchState === 'hit') {
+        const br = Math.max(4, 15 * this.ball.scale);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, br, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, br * 0.7, 0.2, 2.2); ctx.stroke();
+      }
     }
-}
-window.addEventListener('resize', resizeCanvas);
+  },
 
-// 점수 및 콤보 업데이트 헬퍼
-function addScore(basePoints, x, y, label = '') {
-    state.combo++;
-    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
-    const multiplier = 1 + (state.combo - 1) * 0.25;
-    const gained = Math.round(basePoints * multiplier);
-    state.score += gained;
+  /* ------------------- 4. 탁구 (Table Tennis) ------------------- */
+  tabletennis: {
+    score: 0,
+    pPts: 0,
+    aiPts: 0,
+    pX: W / 2,
+    aiX: W / 2,
+    pw: 96,
+    ball: { x: W / 2, y: H / 2, vx: 210, vy: 280, r: 9 },
+    keys: {},
+    init() {
+      this.score = 0; this.pPts = 0; this.aiPts = 0;
+      this.pX = W / 2; this.aiX = W / 2;
+      this.resetBall(1);
+      App.setHud(0, '0 : 0', '세트');
+    },
+    resetBall(dir) {
+      this.ball = { x: W / 2, y: H / 2, vx: (Math.random() > 0.5 ? 1 : -1) * 190, vy: dir * 280, r: 9 };
+    },
+    onMove(x) { this.pX = Math.max(120, Math.min(680, x)); },
+    onKeyDown(code) { this.keys[code] = true; },
+    onKeyUp(code) { this.keys[code] = false; },
+    update(dt) {
+      if (this.keys['ArrowLeft'] || this.keys['KeyA']) this.pX = Math.max(120, this.pX - 420 * dt);
+      if (this.keys['ArrowRight'] || this.keys['KeyD']) this.pX = Math.min(680, this.pX + 420 * dt);
 
-    sfx.score(state.combo);
-    const displayLabel = label ? `${label} +${gained}` : `+${gained}`;
-    spawnFloatingText(x, y, displayLabel, state.combo >= 3 ? '#f43f5e' : '#fbbf24');
-    spawnParticles(x, y, '#fbbf24', 25);
-    updateHUD();
-}
+      // AI tracking
+      const diff = this.ball.x - this.aiX;
+      this.aiX += Math.max(-290 * dt, Math.min(290 * dt, diff));
+      this.aiX = Math.max(120, Math.min(680, this.aiX));
 
-function resetCombo(x, y, label = 'MISS!') {
-    state.combo = 0;
-    sfx.fail();
-    if (x !== undefined) {
-        spawnFloatingText(x, y, label, '#94a3b8');
+      const b = this.ball;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      if (b.x < 95 || b.x > 705) { b.vx = -b.vx; SFX.bounce(); }
+
+      // Player paddle
+      if (b.vy > 0 && b.y > 445 && b.y < 470 && Math.abs(b.x - this.pX) < this.pw / 2 + b.r) {
+        const hitPos = (b.x - this.pX) / (this.pw / 2);
+        b.vy = -Math.min(540, Math.abs(b.vy) + 22);
+        b.vx = hitPos * 380;
+        b.y = 444;
+        this.score += 5;
+        SFX.hit();
+        App.setHud(this.score, `${this.pPts} : ${this.aiPts}`, '세트');
+      }
+      // AI paddle
+      if (b.vy < 0 && b.y < 75 && b.y > 50 && Math.abs(b.x - this.aiX) < this.pw / 2 + b.r) {
+        const hitPos = (b.x - this.aiX) / (this.pw / 2);
+        b.vy = Math.min(540, Math.abs(b.vy) + 18);
+        b.vx = hitPos * 320;
+        b.y = 76;
+        SFX.hit();
+      }
+      // Point scored
+      if (b.y > H + 15) {
+        this.aiPts++;
+        SFX.miss();
+        FloatText.add(400, 260, '상대 득점!', '#f87171', 30);
+        this.checkEnd(-1);
+      } else if (b.y < -15) {
+        this.pPts++;
+        this.score += 12;
+        SFX.cheer();
+        FloatText.add(400, 260, '득점!! +12', '#4ade80', 32);
+        this.checkEnd(1);
+      }
+    },
+    checkEnd(dir) {
+      App.setHud(this.score, `${this.pPts} : ${this.aiPts}`, '세트');
+      if (this.pPts >= 7 || this.aiPts >= 7) {
+        const win = this.pPts >= 7;
+        App.finishGame(this.score, win ? `승리! (${this.pPts}:${this.aiPts})` : `아쉬운 패배 (${this.pPts}:${this.aiPts})`);
+      } else {
+        this.resetBall(dir);
+      }
+    },
+    draw(ctx) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+      // Table
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(85, 30, 630, 460);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(85, 30, 630, 460);
+      // Center line
+      ctx.beginPath(); ctx.moveTo(400, 30); ctx.lineTo(400, 490); ctx.stroke();
+      // Net
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillRect(72, 256, 656, 8);
+
+      // AI paddle
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.roundRect(this.aiX - this.pw / 2, 52, this.pw, 16, 8); ctx.fill();
+      // Player paddle
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.roundRect(this.pX - this.pw / 2, 452, this.pw, 16, 8); ctx.fill();
+      // Ball
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2); ctx.fill();
     }
-    updateHUD();
-}
+  },
 
-function updateHUD() {
-    document.getElementById('hud-score').textContent = state.score.toLocaleString();
-    const comboBox = document.getElementById('combo-box');
-    if (state.combo >= 2) {
-        comboBox.classList.remove('hidden');
-        document.getElementById('hud-combo').textContent = state.combo;
-    } else {
-        comboBox.classList.add('hidden');
+  /* ------------------- 5. 피구 (Dodgeball Survival) ------------------- */
+  dodgeball: {
+    score: 0,
+    hp: 3,
+    player: { x: 200, y: 260, r: 18 },
+    enemies: [],
+    balls: [],
+    spawnTimer: 1.0,
+    hasBall: true,
+    keys: {},
+    init() {
+      this.score = 0; this.hp = 3;
+      this.player = { x: 180, y: 260, r: 18 };
+      this.enemies = [
+        { x: 640, y: 120, r: 20, dir: 1, spd: 85, alive: true },
+        { x: 680, y: 260, r: 20, dir: -1, spd: 110, alive: true },
+        { x: 640, y: 400, r: 20, dir: 1, spd: 95, alive: true }
+      ];
+      this.balls = [];
+      this.hasBall = true;
+      this.spawnTimer = 1.2;
+      App.setHud(0, '❤️❤️❤️', '체력');
+    },
+    onMove(x, y) {
+      if (x < 390) {
+        this.player.x = Math.max(40, Math.min(370, x));
+        this.player.y = Math.max(40, Math.min(480, y));
+      }
+    },
+    onDown(x, y) {
+      if (!this.hasBall) return;
+      const dx = Math.max(80, x - this.player.x);
+      const dy = y - this.player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      this.balls.push({ x: this.player.x + 20, y: this.player.y, vx: (dx / d) * 560, vy: (dy / d) * 560, r: 11, from: 'player' });
+      this.hasBall = false;
+      SFX.kick();
+      setTimeout(() => { this.hasBall = true; }, 650);
+    },
+    onKeyDown(c) { this.keys[c] = true; },
+    onKeyUp(c) { this.keys[c] = false; },
+    update(dt) {
+      const spd = 290;
+      if (this.keys['ArrowLeft'] || this.keys['KeyA']) this.player.x -= spd * dt;
+      if (this.keys['ArrowRight'] || this.keys['KeyD']) this.player.x += spd * dt;
+      if (this.keys['ArrowUp'] || this.keys['KeyW']) this.player.y -= spd * dt;
+      if (this.keys['ArrowDown'] || this.keys['KeyS']) this.player.y += spd * dt;
+      this.player.x = Math.max(40, Math.min(370, this.player.x));
+      this.player.y = Math.max(40, Math.min(480, this.player.y));
+
+      // Enemies move
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        e.y += e.dir * e.spd * dt;
+        if (e.y < 55) e.dir = 1;
+        if (e.y > 465) e.dir = -1;
+      }
+      // Enemy throws
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        const alive = this.enemies.filter(e => e.alive);
+        if (alive.length > 0) {
+          const shooter = alive[Math.floor(Math.random() * alive.length)];
+          const dx = this.player.x - shooter.x;
+          const dy = this.player.y - shooter.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const bSpd = 310 + Math.min(180, this.score * 2);
+          this.balls.push({ x: shooter.x - 18, y: shooter.y, vx: (dx / d) * bSpd, vy: (dy / d) * bSpd, r: 11, from: 'enemy' });
+          SFX.bounce();
+        }
+        this.spawnTimer = Math.max(0.65, 1.4 - this.score * 0.008);
+      }
+
+      // Balls update
+      for (let i = this.balls.length - 1; i >= 0; i--) {
+        const b = this.balls[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.x < -30 || b.x > W + 30 || b.y < -30 || b.y > H + 30) {
+          this.balls.splice(i, 1);
+          continue;
+        }
+        if (b.from === 'enemy' && Math.hypot(b.x - this.player.x, b.y - this.player.y) < b.r + this.player.r) {
+          this.balls.splice(i, 1);
+          this.hp--;
+          SFX.miss();
+          FloatText.add(this.player.x, this.player.y - 25, '피격!', '#f87171', 28);
+          App.setHud(this.score, '❤️'.repeat(Math.max(0, this.hp)), '체력');
+          if (this.hp <= 0) {
+            App.finishGame(this.score, `최종 생존 점수 ${this.score}점!`);
+            return;
+          }
+        } else if (b.from === 'player') {
+          for (const e of this.enemies) {
+            if (e.alive && Math.hypot(b.x - e.x, b.y - e.y) < b.r + e.r) {
+              this.balls.splice(i, 1);
+              this.score += 15;
+              SFX.cheer();
+              FloatText.add(e.x, e.y - 25, '아웃! +15', '#4ade80', 28);
+              e.y = 70 + Math.random() * 380;
+              App.setHud(this.score, '❤️'.repeat(Math.max(0, this.hp)), '체력');
+              break;
+            }
+          }
+        }
+      }
+    },
+    draw(ctx) {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, W, H);
+      // Court
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(30, 30, W - 60, H - 60);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(30, 30, W - 60, H - 60);
+      ctx.beginPath(); ctx.moveTo(W / 2, 30); ctx.lineTo(W / 2, H - 30); ctx.stroke();
+
+      // Player
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(this.player.x, this.player.y, this.player.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+      if (this.hasBall) {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(this.player.x + 16, this.player.y, 7, 0, Math.PI * 2); ctx.fill();
+      }
+      // Enemies
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      // Balls
+      for (const b of this.balls) {
+        ctx.fillStyle = b.from === 'player' ? '#facc15' : '#ef4444';
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      }
     }
-    if (activeEngine) {
-        document.getElementById('hud-sub-val').textContent = activeEngine.getSubValue();
+  },
+
+  /* ------------------- 6. 볼링 (Bowling 10 Pins) ------------------- */
+  bowling: {
+    score: 0,
+    frame: 1,
+    maxFrames: 5,
+    state: 'aim', // aim, rolling, wait
+    ball: { x: 400, y: 455, vx: 0, vy: 0, r: 18 },
+    pins: [],
+    dragging: false,
+    dragX: 400,
+    dragY: 455,
+    timer: 0,
+    init() {
+      this.score = 0;
+      this.frame = 1;
+      this.setupPins();
+      this.resetBall();
+      App.setHud(0, '1 / 5', '프레임');
+    },
+    setupPins() {
+      this.pins = [];
+      const startY = 125;
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col <= row; col++) {
+          this.pins.push({
+            x: 400 + (col - row / 2) * 34,
+            y: startY - row * 28,
+            vx: 0, vy: 0, r: 11, down: false
+          });
+        }
+      }
+    },
+    resetBall() {
+      this.state = 'aim';
+      this.ball = { x: 400, y: 455, vx: 0, vy: 0, r: 18 };
+      this.dragging = false;
+    },
+    onDown(x, y) {
+      if (this.state !== 'aim') return;
+      this.dragging = true;
+      this.dragX = x;
+      this.dragY = y;
+    },
+    onMove(x, y) {
+      if (!this.dragging) return;
+      this.dragX = x;
+      this.dragY = y;
+    },
+    onUp() {
+      if (!this.dragging || this.state !== 'aim') return;
+      this.dragging = false;
+      const dx = this.dragX - this.ball.x;
+      const dy = this.dragY - this.ball.y;
+      if (dy > -25) return;
+      const mag = Math.hypot(dx, dy) || 1;
+      const spd = Math.min(720, Math.max(360, mag * 3.1));
+      this.ball.vx = (dx / mag) * spd * 0.65;
+      this.ball.vy = (dy / mag) * spd;
+      this.state = 'rolling';
+      SFX.kick();
+    },
+    update(dt) {
+      if (this.state === 'rolling') {
+        this.ball.x += this.ball.vx * dt;
+        this.ball.y += this.ball.vy * dt;
+        // gutters
+        if (this.ball.x < 250 || this.ball.x > 550) {
+          this.ball.vx *= 0.2;
+        }
+        // pin collisions
+        for (const p of this.pins) {
+          if (p.down) continue;
+          const dist = Math.hypot(this.ball.x - p.x, this.ball.y - p.y);
+          if (dist < this.ball.r + p.r) {
+            p.down = true;
+            const ang = Math.atan2(p.y - this.ball.y, p.x - this.ball.x);
+            p.vx = Math.cos(ang) * 260;
+            p.vy = Math.sin(ang) * 260;
+            SFX.pinCrash();
+          }
+        }
+        // chain pin collisions
+        for (const p1 of this.pins) {
+          if (!p1.down) continue;
+          p1.x += p1.vx * dt;
+          p1.y += p1.vy * dt;
+          for (const p2 of this.pins) {
+            if (p2.down) continue;
+            if (Math.hypot(p1.x - p2.x, p1.y - p2.y) < p1.r + p2.r + 6) {
+              p2.down = true;
+              p2.vx = p1.vx * 0.7 + (Math.random() - 0.5) * 140;
+              p2.vy = p1.vy * 0.7;
+              SFX.pinCrash();
+            }
+          }
+        }
+        if (this.ball.y < -40) {
+          const knocked = this.pins.filter(p => p.down).length;
+          const pts = knocked === 10 ? 20 : knocked;
+          this.score += pts;
+          if (knocked === 10) {
+            SFX.cheer();
+            FloatText.add(400, 240, '스트라이크!! +20', '#fde047', 36);
+          } else {
+            FloatText.add(400, 240, `${knocked}핀 쓰러짐!`, '#38bdf8', 30);
+          }
+          this.state = 'wait';
+          this.timer = 1.1;
+          App.setHud(this.score, `${Math.min(this.frame, this.maxFrames)} / ${this.maxFrames}`, '프레임');
+        }
+      } else if (this.state === 'wait') {
+        this.timer -= dt;
+        if (this.timer <= 0) {
+          if (this.frame >= this.maxFrames) {
+            App.finishGame(this.score, `최종 ${this.score}점을 기록했습니다!`);
+          } else {
+            this.frame++;
+            this.setupPins();
+            this.resetBall();
+            App.setHud(this.score, `${this.frame} / ${this.maxFrames}`, '프레임');
+          }
+        }
+      }
+    },
+    draw(ctx) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+      // Gutters
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(235, 0, 330, H);
+      // Lane
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(260, 0, 280, H);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let x = 285; x < 540; x += 28) ctx.fillRect(x, 0, 2, H);
+
+      // Pins
+      for (const p of this.pins) {
+        if (p.down) ctx.globalAlpha = 0.35;
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Aim line
+      if (this.dragging && this.state === 'aim') {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(this.ball.x, this.ball.y);
+        ctx.lineTo(this.dragX, this.dragY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Ball
+      ctx.fillStyle = '#7e22ce';
+      ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 2; ctx.stroke();
     }
-}
+  },
 
-/**
- * ============================================================================
- * 4. 공통 포인터(마우스/터치) 입력 핸들러
- * ============================================================================
- */
-const pointer = { isDown: false, startX: 0, startY: 0, currX: 0, currY: 0 };
+  /* ------------------- 7. 양궁 (Archery - fixed from '양구') ------------------- */
+  archery: {
+    score: 0,
+    arrowsLeft: 6,
+    wind: 0,
+    aiming: false,
+    aimX: 400,
+    aimY: 260,
+    target: { x: 400, y: 210, r: 95, dir: 1, spd: 80 },
+    arrow: null,
+    init() {
+      this.score = 0;
+      this.arrowsLeft = 6;
+      this.arrow = null;
+      this.aiming = false;
+      this.rollWind();
+      App.setHud(0, '6발', '남은 화살');
+    },
+    rollWind() {
+      this.wind = Math.round((Math.random() - 0.5) * 16); // -8 to +8
+    },
+    onMove(x, y) { this.aimX = x; this.aimY = y; },
+    onDown(x, y) {
+      if (this.arrow || this.arrowsLeft <= 0) return;
+      this.aiming = true;
+      this.aimX = x; this.aimY = y;
+    },
+    onUp() {
+      if (!this.aiming || this.arrow) return;
+      this.aiming = false;
+      const finalX = this.aimX + this.wind * 6;
+      const finalY = this.aimY;
+      this.arrow = { x: finalX, y: finalY, timer: 0.75 };
+      SFX.bow();
+      this.arrowsLeft--;
+      const dist = Math.hypot(finalX - this.target.x, finalY - this.target.y);
+      let pts = 0;
+      if (dist < 18) pts = 10;
+      else if (dist < 38) pts = 9;
+      else if (dist < 58) pts = 8;
+      else if (dist < 78) pts = 7;
+      else if (dist < 95) pts = 5;
+      this.score += pts;
+      if (pts === 10) {
+        SFX.cheer();
+        FloatText.add(finalX, finalY - 25, '텐! 10점 명중!', '#fde047', 34);
+      } else if (pts > 0) {
+        FloatText.add(finalX, finalY - 20, `${pts}점!`, '#4ade80', 30);
+      } else {
+        SFX.miss();
+        FloatText.add(finalX, finalY - 20, '빗나감!', '#f87171', 28);
+      }
+      App.setHud(this.score, `${this.arrowsLeft}발`, '남은 화살');
+    },
+    update(dt) {
+      this.target.x += this.target.dir * this.target.spd * dt;
+      if (this.target.x < 180) { this.target.x = 180; this.target.dir = 1; }
+      if (this.target.x > 620) { this.target.x = 620; this.target.dir = -1; }
+      if (this.arrow) {
+        this.arrow.timer -= dt;
+        if (this.arrow.timer <= 0) {
+          this.arrow = null;
+          if (this.arrowsLeft <= 0) {
+            App.finishGame(this.score, `최종 점수 ${this.score}점 / 60점 만점!`);
+          } else {
+            this.rollWind();
+          }
+        }
+      }
+    },
+    draw(ctx) {
+      // Sky & hills
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(0, 0, W, 320);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 320, W, H - 320);
 
-function getCanvasCoords(e) {
-    const rect = canvas.getBoundingClientRect();
+      // Wind banner
+      ctx.fillStyle = 'rgba(15,23,42,0.8)';
+      ctx.beginPath(); ctx.roundRect(290, 22, 220, 42, 12); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 18px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      const arrowSym = this.wind > 0 ? '→' : this.wind < 0 ? '←' : '•';
+      ctx.fillText(`바람: ${arrowSym} ${Math.abs(this.wind)} m/s`, 400, 49);
+
+      // Target
+      const t = this.target;
+      const rings = [
+        { r: 95, c: '#f8fafc' },
+        { r: 78, c: '#1e293b' },
+        { r: 58, c: '#3b82f6' },
+        { r: 38, c: '#ef4444' },
+        { r: 18, c: '#facc15' }
+      ];
+      for (const ring of rings) {
+        ctx.fillStyle = ring.c;
+        ctx.beginPath(); ctx.arc(t.x, t.y, ring.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      // Stuck arrow
+      if (this.arrow) {
+        ctx.fillStyle = '#000000';
+        ctx.beginPath(); ctx.arc(this.arrow.x, this.arrow.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(this.arrow.x, this.arrow.y); ctx.lineTo(this.arrow.x + 18, this.arrow.y + 18); ctx.stroke();
+      }
+      // Aim reticle
+      if (!this.arrow) {
+        ctx.strokeStyle = this.aiming ? '#fde047' : '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(this.aimX, this.aimY, this.aiming ? 16 : 22, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(this.aimX - 28, this.aimY); ctx.lineTo(this.aimX + 28, this.aimY);
+        ctx.moveTo(this.aimX, this.aimY - 28); ctx.lineTo(this.aimX, this.aimY + 28);
+        ctx.stroke();
+      }
+    }
+  },
+
+  /* ------------------- 8. 골프 (Mini Golf Putting) ------------------- */
+  golf: {
+    score: 0,
+    holeIdx: 0,
+    strokes: 0,
+    ball: { x: 140, y: 260, vx: 0, vy: 0, r: 10 },
+    hole: { x: 660, y: 260, r: 16 },
+    walls: [],
+    dragging: false,
+    dragX: 140, dragY: 260,
+    courses: [
+      { bx: 140, by: 260, hx: 660, hy: 260, walls: [{ x: 390, y: 170, w: 22, h: 180 }] },
+      { bx: 140, by: 400, hx: 650, hy: 130, walls: [{ x: 260, y: 230, w: 280, h: 22 }] },
+      { bx: 130, by: 130, hx: 670, hy: 390, walls: [{ x: 300, y: 80, w: 22, h: 220 }, { x: 500, y: 220, w: 22, h: 220 }] },
+      { bx: 120, by: 260, hx: 680, hy: 260, walls: [{ x: 310, y: 150, w: 22, h: 110 }, { x: 470, y: 260, w: 22, h: 110 }] }
+    ],
+    init() {
+      this.score = 0;
+      this.holeIdx = 0;
+      this.loadHole();
+    },
+    loadHole() {
+      const c = this.courses[this.holeIdx];
+      this.strokes = 0;
+      this.ball = { x: c.bx, y: c.by, vx: 0, vy: 0, r: 10 };
+      this.hole = { x: c.hx, y: c.hy, r: 17 };
+      this.walls = c.walls;
+      this.dragging = false;
+      App.setHud(this.score, `홀 ${this.holeIdx + 1}/4`, '코스');
+    },
+    onDown(x, y) {
+      if (Math.hypot(this.ball.vx, this.ball.vy) > 12) return;
+      if (Math.hypot(x - this.ball.x, y - this.ball.y) < 70) {
+        this.dragging = true;
+        this.dragX = x; this.dragY = y;
+      }
+    },
+    onMove(x, y) { if (this.dragging) { this.dragX = x; this.dragY = y; } },
+    onUp() {
+      if (!this.dragging) return;
+      this.dragging = false;
+      const dx = this.ball.x - this.dragX;
+      const dy = this.ball.y - this.dragY;
+      if (Math.hypot(dx, dy) < 12) return;
+      this.ball.vx = Math.max(-620, Math.min(620, dx * 4.2));
+      this.ball.vy = Math.max(-620, Math.min(620, dy * 4.2));
+      this.strokes++;
+      SFX.putt();
+    },
+    update(dt) {
+      const b = this.ball;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.vx *= Math.pow(0.28, dt);
+      b.vy *= Math.pow(0.28, dt);
+      if (Math.hypot(b.vx, b.vy) < 8) { b.vx = 0; b.vy = 0; }
+
+      // Outer border bounce
+      if (b.x < 50 + b.r) { b.x = 50 + b.r; b.vx = Math.abs(b.vx) * 0.8; SFX.bounce(); }
+      if (b.x > W - 50 - b.r) { b.x = W - 50 - b.r; b.vx = -Math.abs(b.vx) * 0.8; SFX.bounce(); }
+      if (b.y < 50 + b.r) { b.y = 50 + b.r; b.vy = Math.abs(b.vy) * 0.8; SFX.bounce(); }
+      if (b.y > H - 50 - b.r) { b.y = H - 50 - b.r; b.vy = -Math.abs(b.vy) * 0.8; SFX.bounce(); }
+
+      // Obstacle walls
+      for (const w of this.walls) {
+        const cx = Math.max(w.x, Math.min(b.x, w.x + w.w));
+        const cy = Math.max(w.y, Math.min(b.y, w.y + w.h));
+        if (Math.hypot(b.x - cx, b.y - cy) < b.r) {
+          if (Math.abs(b.x - cx) > Math.abs(b.y - cy)) b.vx = -b.vx * 0.8;
+          else b.vy = -b.vy * 0.8;
+          SFX.bounce();
+        }
+      }
+
+      // Hole check
+      if (Math.hypot(b.x - this.hole.x, b.y - this.hole.y) < this.hole.r + 3 && Math.hypot(b.vx, b.vy) < 340) {
+        const pts = Math.max(5, 25 - (this.strokes - 1) * 5);
+        this.score += pts;
+        SFX.cheer();
+        FloatText.add(this.hole.x, this.hole.y - 25, this.strokes === 1 ? `홀인원! +${pts}` : `홀 인! +${pts}`, '#fde047', 30);
+        this.holeIdx++;
+        if (this.holeIdx >= this.courses.length) {
+          App.finishGame(this.score, `4개 코스 완주! 총 ${this.score}점`);
+        } else {
+          this.loadHole();
+        }
+      }
+    },
+    draw(ctx) {
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(50, 50, W - 100, H - 100);
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(50, 50, W - 100, H - 100);
+
+      // Walls
+      ctx.fillStyle = '#92400e';
+      for (const w of this.walls) {
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+      }
+      // Hole & Flag
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(this.hole.x, this.hole.y, this.hole.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(this.hole.x, this.hole.y); ctx.lineTo(this.hole.x, this.hole.y - 46); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.moveTo(this.hole.x, this.hole.y - 46); ctx.lineTo(this.hole.x + 26, this.hole.y - 36); ctx.lineTo(this.hole.x, this.hole.y - 26); ctx.fill();
+
+      // Aim line
+      if (this.dragging) {
+        const dx = this.ball.x - this.dragX;
+        const dy = this.ball.y - this.dragY;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(this.ball.x, this.ball.y); ctx.lineTo(this.ball.x + dx, this.ball.y + dy); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // Ball
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  },
+
+  /* ------------------- 9. 테니스 (Tennis Court Match) ------------------- */
+  tennis: {
+    score: 0,
+    pPts: 0,
+    aiPts: 0,
+    pX: 400,
+    aiX: 400,
+    pw: 90,
+    ball: { x: 400, y: 260, vx: 180, vy: 260, r: 9 },
+    keys: {},
+    init() {
+      this.score = 0; this.pPts = 0; this.aiPts = 0;
+      this.pX = 400; this.aiX = 400;
+      this.resetBall(1);
+      App.setHud(0, '0 : 0', '게임');
+    },
+    resetBall(dir) {
+      this.ball = { x: 400, y: 260, vx: (Math.random() > 0.5 ? 1 : -1) * 165, vy: dir * 265, r: 9 };
+    },
+    onMove(x) { this.pX = Math.max(125, Math.min(675, x)); },
+    onKeyDown(c) { this.keys[c] = true; },
+    onKeyUp(c) { this.keys[c] = false; },
+    update(dt) {
+      if (this.keys['ArrowLeft'] || this.keys['KeyA']) this.pX = Math.max(125, this.pX - 390 * dt);
+      if (this.keys['ArrowRight'] || this.keys['KeyD']) this.pX = Math.min(675, this.pX + 390 * dt);
+      const diff = this.ball.x - this.aiX;
+      this.aiX += Math.max(-255 * dt, Math.min(255 * dt, diff));
+      this.aiX = Math.max(125, Math.min(675, this.aiX));
+
+      const b = this.ball;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x < 105 || b.x > 695) { b.vx = -b.vx; SFX.bounce(); }
+
+      if (b.vy > 0 && b.y > 432 && b.y < 462 && Math.abs(b.x - this.pX) < this.pw / 2 + b.r) {
+        const hit = (b.x - this.pX) / (this.pw / 2);
+        b.vy = -Math.min(500, Math.abs(b.vy) + 18);
+        b.vx = hit * 340;
+        this.score += 5;
+        SFX.bat();
+        App.setHud(this.score, `${this.pPts} : ${this.aiPts}`, '게임');
+      }
+      if (b.vy < 0 && b.y < 88 && b.y > 58 && Math.abs(b.x - this.aiX) < this.pw / 2 + b.r) {
+        const hit = (b.x - this.aiX) / (this.pw / 2);
+        b.vy = Math.min(500, Math.abs(b.vy) + 15);
+        b.vx = hit * 290;
+        SFX.hit();
+      }
+      if (b.y > H + 15) {
+        this.aiPts++; SFX.miss();
+        FloatText.add(400, 260, '실점!', '#f87171', 30);
+        this.checkEnd(-1);
+      } else if (b.y < -15) {
+        this.pPts++; this.score += 12; SFX.cheer();
+        FloatText.add(400, 260, '위너 샷!! +12', '#fde047', 32);
+        this.checkEnd(1);
+      }
+    },
+    checkEnd(dir) {
+      App.setHud(this.score, `${this.pPts} : ${this.aiPts}`, '게임');
+      if (this.pPts >= 5 || this.aiPts >= 5) {
+        App.finishGame(this.score, this.pPts >= 5 ? `승리! (${this.pPts}:${this.aiPts})` : `패배 (${this.pPts}:${this.aiPts})`);
+      } else {
+        this.resetBall(dir);
+      }
+    },
+    draw(ctx) {
+      // Clay surround
+      ctx.fillStyle = '#065f46';
+      ctx.fillRect(0, 0, W, H);
+      // Court
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(100, 35, 600, 450);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(100, 35, 600, 450);
+      ctx.beginPath(); ctx.moveTo(400, 35); ctx.lineTo(400, 485); ctx.stroke();
+      // Net
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillRect(88, 255, 624, 10);
+
+      // AI racket/player
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath(); ctx.roundRect(this.aiX - this.pw / 2, 64, this.pw, 16, 8); ctx.fill();
+      // Player racket/player
+      ctx.fillStyle = '#a3e635';
+      ctx.beginPath(); ctx.roundRect(this.pX - this.pw / 2, 440, this.pw, 16, 8); ctx.fill();
+      // Tennis ball
+      ctx.fillStyle = '#d9f99d';
+      ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#65a30d'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+};
+
+/* =====================================================================
+   6. Main App Controller & Game Loop
+===================================================================== */
+const App = {
+  canvas: null,
+  ctx: null,
+  currentSport: null,
+  currentGame: null,
+  mode: 'menu', // menu, start, playing, paused, gameover
+  rafId: null,
+  lastTime: 0,
+
+  init() {
+    Store.load();
+    this.canvas = document.getElementById('game-canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.renderMenu();
+    this.bindEvents();
+    this.lastTime = performance.now();
+    requestAnimationFrame(this.loop.bind(this));
+  },
+
+  renderMenu() {
+    const grid = document.getElementById('sports-grid');
+    grid.innerHTML = '';
+    SPORTS.forEach(s => {
+      const best = Store.getBest(s.id);
+      const medal = Store.getMedal(s, best);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'sport-card rounded-3xl p-5 text-left flex flex-col justify-between gap-4 cursor-pointer';
+      card.style.setProperty('--accent', s.accent);
+      card.onclick = () => { SFX.click(); this.openGame(s.id); };
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-lg" style="background:${s.accent}22; border:1px solid ${s.accent}55;">
+            ${s.icon}
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200 flex items-center gap-1">
+            <span>${medal.icon}</span><span>${medal.name}</span>
+          </span>
+        </div>
+        <div>
+          <div class="flex items-baseline gap-2 mb-1">
+            <h3 class="font-arcade text-2xl text-white">${s.title}</h3>
+            <span class="text-xs font-semibold text-slate-400">${s.subtitle}</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${s.shortDesc}</p>
+        </div>
+        <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+          <span class="text-slate-400">최고 기록</span>
+          <span class="font-arcade text-lg" style="color:${s.accent}">${best}점</span>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    const total = Store.getTotal();
+    document.getElementById('header-total-score').textContent = total;
+    document.getElementById('mobile-total-score').textContent = total;
+    document.getElementById('header-medals').textContent = `${Store.getGoldCount(SPORTS)}/9`;
+  },
+
+  openGame(id) {
+    this.currentSport = SPORTS.find(s => s.id === id);
+    this.currentGame = Games[id];
+    FloatText.clear();
+    document.getElementById('menu-view').classList.add('hidden');
+    document.getElementById('game-view').classList.remove('hidden');
+
+    document.getElementById('hud-icon').textContent = this.currentSport.icon;
+    document.getElementById('hud-title').textContent = this.currentSport.title;
+    document.getElementById('hud-best').textContent = Store.getBest(id);
+
+    document.getElementById('start-emoji').textContent = this.currentSport.icon;
+    document.getElementById('start-title').textContent = `${this.currentSport.title} - ${this.currentSport.subtitle}`;
+    document.getElementById('start-desc').textContent = this.currentSport.desc;
+    document.getElementById('start-controls').textContent = this.currentSport.controls;
+    document.getElementById('bottom-tip').textContent = this.currentSport.controls;
+
+    this.hideOverlays();
+    document.getElementById('overlay-start').classList.remove('hidden');
+    this.mode = 'start';
+    this.currentGame.init();
+  },
+
+  startGamePlay() {
+    SFX.whistle();
+    FloatText.clear();
+    this.hideOverlays();
+    this.mode = 'playing';
+    this.currentGame.init();
+  },
+
+  restartCurrentGame() {
+    SFX.click();
+    this.startGamePlay();
+  },
+
+  togglePause() {
+    if (this.mode === 'playing') {
+      this.mode = 'paused';
+      document.getElementById('overlay-pause').classList.remove('hidden');
+      document.getElementById('pause-btn').textContent = '계속';
+    } else if (this.mode === 'paused') {
+      this.mode = 'playing';
+      document.getElementById('overlay-pause').classList.add('hidden');
+      document.getElementById('pause-btn').textContent = '일시정지';
+    }
+  },
+
+  finishGame(score, summary) {
+    this.mode = 'gameover';
+    const isNew = Store.setScore(this.currentSport.id, score);
+    const best = Store.getBest(this.currentSport.id);
+    const medal = Store.getMedal(this.currentSport, score);
+    document.getElementById('over-medal').textContent = medal.icon;
+    document.getElementById('over-score').textContent = score;
+    document.getElementById('over-best').textContent = best;
+    document.getElementById('hud-best').textContent = best;
+    document.getElementById('over-summary').textContent = summary;
+    const badge = document.getElementById('over-new-record');
+    if (isNew && score > 0) badge.classList.remove('hidden');
+    else badge.classList.add('hidden');
+    document.getElementById('overlay-gameover').classList.remove('hidden');
+    if (score > 0) SFX.cheer();
+  },
+
+  goHome() {
+    SFX.click();
+    this.mode = 'menu';
+    this.hideOverlays();
+    document.getElementById('game-view').classList.add('hidden');
+    document.getElementById('menu-view').classList.remove('hidden');
+    this.renderMenu();
+  },
+
+  hideOverlays() {
+    ['overlay-start', 'overlay-pause', 'overlay-gameover'].forEach(id => {
+      document.getElementById(id).classList.add('hidden');
+    });
+    document.getElementById('pause-btn').textContent = '일시정지';
+  },
+
+  setHud(score, extra, extraLabel) {
+    document.getElementById('hud-score').textContent = score;
+    if (extra !== undefined) document.getElementById('hud-extra').textContent = extra;
+    if (extraLabel) document.getElementById('hud-extra-label').textContent = extraLabel;
+  },
+
+  resetAllScores() {
+    document.getElementById('confirm-modal').classList.remove('hidden');
+  },
+  closeConfirmModal() {
+    document.getElementById('confirm-modal').classList.add('hidden');
+  },
+  confirmResetScores() {
+    Store.resetAll();
+    this.closeConfirmModal();
+    this.renderMenu();
+  },
+
+  getCanvasPos(e) {
+    const rect = this.canvas.getBoundingClientRect();
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
+      x: ((clientX - rect.left) / rect.width) * W,
+      y: ((clientY - rect.top) / rect.height) * H
     };
-}
+  },
 
-canvas.addEventListener('mousedown', (e) => {
-    sfx.init();
-    const pos = getCanvasCoords(e);
-    pointer.isDown = true;
-    pointer.startX = pointer.currX = pos.x;
-    pointer.startY = pointer.currY = pos.y;
-    if (activeEngine && activeEngine.onDown) activeEngine.onDown(pos.x, pos.y);
-});
+  bindEvents() {
+    const down = (e) => {
+      if (this.mode !== 'playing' || !this.currentGame) return;
+      const p = this.getCanvasPos(e);
+      if (this.currentGame.onDown) this.currentGame.onDown(p.x, p.y);
+    };
+    const move = (e) => {
+      if (this.mode !== 'playing' || !this.currentGame) return;
+      const p = this.getCanvasPos(e);
+      if (this.currentGame.onMove) this.currentGame.onMove(p.x, p.y);
+    };
+    const up = () => {
+      if (this.mode !== 'playing' || !this.currentGame) return;
+      if (this.currentGame.onUp) this.currentGame.onUp();
+    };
+    this.canvas.addEventListener('mousedown', down);
+    this.canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    this.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); down(e); }, { passive: false });
+    this.canvas.addEventListener('touchmove', (e) => { e.preventDefault(); move(e); }, { passive: false });
+    window.addEventListener('touchend', up);
 
-window.addEventListener('mousemove', (e) => {
-    if (!pointer.isDown) return;
-    const pos = getCanvasCoords(e);
-    pointer.currX = pos.x;
-    pointer.currY = pos.y;
-    if (activeEngine && activeEngine.onMove) activeEngine.onMove(pos.x, pos.y);
-});
+    window.addEventListener('keydown', (e) => {
+      if (this.mode !== 'playing' || !this.currentGame) return;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (this.currentGame.onKey) this.currentGame.onKey(e.code);
+      if (this.currentGame.onKeyDown) this.currentGame.onKeyDown(e.code);
+    });
+    window.addEventListener('keyup', (e) => {
+      if (this.currentGame && this.currentGame.onKeyUp) this.currentGame.onKeyUp(e.code);
+    });
+  },
 
-window.addEventListener('mouseup', () => {
-    if (!pointer.isDown) return;
-    pointer.isDown = false;
-    if (activeEngine && activeEngine.onUp) activeEngine.onUp(pointer.currX, pointer.currY);
-});
-
-canvas.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    sfx.init();
-    const pos = getCanvasCoords(e);
-    pointer.isDown = true;
-    pointer.startX = pointer.currX = pos.x;
-    pointer.startY = pointer.currY = pos.y;
-    if (activeEngine && activeEngine.onDown) activeEngine.onDown(pos.x, pos.y);
-}, { passive: false });
-
-canvas.addEventListener('touchmove', (e) => {
-    e.preventDefault();
-    if (!pointer.isDown) return;
-    const pos = getCanvasCoords(e);
-    pointer.currX = pos.x;
-    pointer.currY = pos.y;
-    if (activeEngine && activeEngine.onMove) activeEngine.onMove(pos.x, pos.y);
-}, { passive: false });
-
-canvas.addEventListener('touchend', (e) => {
-    e.preventDefault();
-    if (!pointer.isDown) return;
-    pointer.isDown = false;
-    if (activeEngine && activeEngine.onUp) activeEngine.onUp(pointer.currX, pointer.currY);
-}, { passive: false });
-
-/**
- * ============================================================================
- * 5. 미니게임 1: 축구 승부차기 (Soccer Penalty Kick)
- * ============================================================================
- */
-class SoccerGame {
-    constructor() {
-        this.shotsLeft = 5;
-        this.phase = 'aim'; // aim, flying, result
-        this.keeperSpeed = state.difficulty === 'easy' ? 2.5 : state.difficulty === 'normal' ? 4.2 : 6.0;
-        this.resetBall();
+  loop(now) {
+    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    this.lastTime = now;
+    if (this.currentGame && this.mode !== 'menu') {
+      if (this.mode === 'playing') {
+        this.currentGame.update(dt);
+        FloatText.update(dt);
+      }
+      this.ctx.clearRect(0, 0, W, H);
+      this.currentGame.draw(this.ctx);
+      FloatText.draw(this.ctx);
     }
-    getSubValue() { return `${this.shotsLeft}구`; }
-    onResize() { this.resetBall(); }
-    resetBall() {
-        this.ball = {
-            x: canvas.width / 2,
-            y: canvas.height * 0.82,
-            r: Math.min(canvas.width, canvas.height) * 0.042,
-            vx: 0, vy: 0, scale: 1
-        };
-        this.goal = {
-            x: canvas.width * 0.2,
-            y: canvas.height * 0.18,
-            w: canvas.width * 0.6,
-            h: canvas.height * 0.24
-        };
-        this.keeper = {
-            x: canvas.width / 2,
-            y: this.goal.y + this.goal.h * 0.65,
-            w: this.goal.w * 0.16,
-            h: this.goal.h * 0.65,
-            dir: 1,
-            diveX: 0
-        };
-        this.phase = 'aim';
-    }
-    onUp(x, y) {
-        if (this.phase !== 'aim') return;
-        const dx = x - pointer.startX;
-        const dy = y - pointer.startY;
-        if (dy > -25) return; // 위쪽으로 스와이프해야 발사
-        sfx.kick();
-        this.phase = 'flying';
-        const power = Math.min(Math.hypot(dx, dy), 220);
-        const angle = Math.atan2(dy, dx);
-        this.ball.vx = Math.cos(angle) * (power * 0.065);
-        this.ball.vy = Math.sin(angle) * (power * 0.065);
-        // 키퍼 다이빙 예측
-        this.keeper.diveX = (Math.random() - 0.5) * this.goal.w * 0.85;
-    }
-    update() {
-        // 키퍼 좌우 움직임
-        if (this.phase === 'aim') {
-            this.keeper.x += this.keeper.dir * this.keeperSpeed;
-            if (this.keeper.x > this.goal.x + this.goal.w - this.keeper.w / 2) this.keeper.dir = -1;
-            if (this.keeper.x < this.goal.x + this.keeper.w / 2) this.keeper.dir = 1;
-        } else if (this.phase === 'flying') {
-            this.ball.x += this.ball.vx;
-            this.ball.y += this.ball.vy;
-            this.ball.scale = Math.max(0.55, this.ball.scale - 0.012);
-
-            // 키퍼 다이빙 이동
-            const targetK = Math.max(this.goal.x + 30, Math.min(this.goal.x + this.goal.w - 30, canvas.width / 2 + this.keeper.diveX));
-            this.keeper.x += (targetK - this.keeper.x) * 0.08;
-
-            // 골라인 도달 체크
-            if (this.ball.y <= this.goal.y + this.goal.h * 0.7) {
-                this.phase = 'result';
-                const inGoalX = this.ball.x > this.goal.x && this.ball.x < this.goal.x + this.goal.w;
-                const inGoalY = this.ball.y > this.goal.y && this.ball.y < this.goal.y + this.goal.h;
-                const hitKeeper = Math.abs(this.ball.x - this.keeper.x) < this.keeper.w * 0.65;
-
-                if (inGoalX && inGoalY && !hitKeeper) {
-                    // 구석 코너 보너스 체크
-                    const isCorner = (this.ball.x < this.goal.x + this.goal.w * 0.22) || (this.ball.x > this.goal.x + this.goal.w * 0.78);
-                    addScore(isCorner ? 150 : 100, this.ball.x, this.ball.y, isCorner ? '원더골!' : 'GOAL!');
-                } else if (hitKeeper) {
-                    resetCombo(this.ball.x, this.ball.y, '선방 막힘!');
-                } else {
-                    resetCombo(this.ball.x, this.ball.y, '골대 벗어남!');
-                }
-
-                this.shotsLeft--;
-                updateHUD();
-                setTimeout(() => {
-                    if (this.shotsLeft <= 0) endGame();
-                    else this.resetBall();
-                }, 1100);
-            }
-        }
-    }
-    draw() {
-        // 잔디 배경
-        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grad.addColorStop(0, '#064e3b');
-        grad.addColorStop(0.35, '#059669');
-        grad.addColorStop(1, '#047857');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // 관중석 상단
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(0, 0, canvas.width, this.goal.y);
-
-        // 골대 그물 및 프레임
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.fillRect(this.goal.x, this.goal.y, this.goal.w, this.goal.h);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 6;
-        ctx.strokeRect(this.goal.x, this.goal.y, this.goal.w, this.goal.h);
-
-        // 페널티 박스 라인
-        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(this.goal.x - 40, this.goal.y + this.goal.h, this.goal.w + 80, canvas.height * 0.35);
-
-        // 골키퍼
-        ctx.fillStyle = '#f59e0b';
-        ctx.beginPath();
-        ctx.roundRect(this.keeper.x - this.keeper.w / 2, this.keeper.y - this.keeper.h / 2, this.keeper.w, this.keeper.h, 10);
-        ctx.fill();
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath();
-        ctx.arc(this.keeper.x, this.keeper.y - this.keeper.h / 2 - 10, 12, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 조준 가이드라인
-        if (this.phase === 'aim' && pointer.isDown) {
-            const dx = pointer.currX - pointer.startX;
-            const dy = pointer.currY - pointer.startY;
-            if (dy < -10) {
-                ctx.save();
-                ctx.setLineDash([8, 8]);
-                ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.moveTo(this.ball.x, this.ball.y);
-                ctx.lineTo(this.ball.x + dx * 1.4, this.ball.y + dy * 1.4);
-                ctx.stroke();
-                ctx.restore();
-            }
-        }
-
-        // 축구공
-        ctx.save();
-        ctx.translate(this.ball.x, this.ball.y);
-        ctx.scale(this.ball.scale, this.ball.scale);
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(0, 0, this.ball.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        // 오각형 무늬
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(0, 0, this.ball.r * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-    }
-}
-
-/**
- * ============================================================================
- * 6. 미니게임 2: 농구 자유투 아케이드 (Basketball Free Throw)
- * ============================================================================
- */
-class BasketballGame {
-    constructor() {
-        this.timeLeft = 45;
-        this.timerInterval = setInterval(() => {
-            this.timeLeft--;
-            updateHUD();
-            if (this.timeLeft <= 0) {
-                clearInterval(this.timerInterval);
-                endGame();
-            }
-        }, 1000);
-        this.hoopMoveSpeed = state.difficulty === 'easy' ? 0 : state.difficulty === 'normal' ? 1.8 : 3.2;
-        this.hoopDir = 1;
-        this.resetBall();
-    }
-    cleanup() { clearInterval(this.timerInterval); }
-    getSubValue() { return `${this.timeLeft}초`; }
-    onResize() { this.resetBall(); }
-    resetBall() {
-        this.hoop = {
-            x: canvas.width / 2,
-            y: canvas.height * 0.28,
-            rimW: Math.min(canvas.width * 0.22, 110)
-        };
-        this.ball = {
-            x: canvas.width / 2,
-            y: canvas.height * 0.82,
-            r: Math.min(canvas.width, canvas.height) * 0.048,
-            vx: 0, vy: 0,
-            flying: false,
-            scored: false,
-            hitRim: false,
-            scale: 1
-        };
-    }
-    onUp(x, y) {
-        if (this.ball.flying) return;
-        const dx = x - pointer.startX;
-        const dy = y - pointer.startY;
-        if (dy > -30) return;
-        sfx.swoosh();
-        this.ball.flying = true;
-        this.ball.vx = dx * 0.055;
-        this.ball.vy = Math.max(dy * 0.068, -22);
-    }
-    update() {
-        // 난이도에 따른 림 좌우 이동
-        if (this.hoopMoveSpeed > 0) {
-            this.hoop.x += this.hoopDir * this.hoopMoveSpeed;
-            if (this.hoop.x > canvas.width - 100) this.hoopDir = -1;
-            if (this.hoop.x < 100) this.hoopDir = 1;
-        }
-
-        if (this.ball.flying) {
-            this.ball.x += this.ball.vx;
-            this.ball.y += this.ball.vy;
-            this.ball.vy += 0.52; // 중력
-            this.ball.scale = Math.max(0.65, this.ball.scale - 0.008);
-
-            // 림 양쪽 테두리 충돌 판정
-            const leftRim = this.hoop.x - this.hoop.rimW / 2;
-            const rightRim = this.hoop.x + this.hoop.rimW / 2;
-            [leftRim, rightRim].forEach(rx => {
-                const dist = Math.hypot(this.ball.x - rx, this.ball.y - this.hoop.y);
-                if (dist < this.ball.r * this.ball.scale + 6) {
-                    this.ball.hitRim = true;
-                    this.ball.vx = (this.ball.x - rx) * 0.25;
-                    this.ball.vy = -Math.abs(this.ball.vy) * 0.55;
-                    sfx.playTone(300, 'triangle', 0.08, 0.2);
-                }
-            });
-
-            // 골인 판정 (하강 중 림 통과)
-            if (!this.ball.scored && this.ball.vy > 0 &&
-                Math.abs(this.ball.y - this.hoop.y) < 16 &&
-                this.ball.x > leftRim + 8 && this.ball.x < rightRim - 8) {
-                this.ball.scored = true;
-                const cleanShot = !this.ball.hitRim;
-                addScore(cleanShot ? 150 : 100, this.hoop.x, this.hoop.y - 20, cleanShot ? '클린샷!' : '골인!');
-            }
-
-            // 화면 밖 이탈 시 리셋
-            if (this.ball.y > canvas.height + 50 || this.ball.x < -50 || this.ball.x > canvas.width + 50) {
-                if (!this.ball.scored) {
-                    resetCombo(this.ball.x, canvas.height * 0.5, '노골!');
-                }
-                const prevHoopX = this.hoop.x;
-                this.resetBall();
-                this.hoop.x = prevHoopX;
-            }
-        }
-    }
-    draw() {
-        // 코트 배경
-        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grad.addColorStop(0, '#1e1b4b');
-        grad.addColorStop(0.6, '#312e81');
-        grad.addColorStop(1, '#78350f');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // 백보드
-        const bw = this.hoop.rimW * 1.6;
-        const bh = bw * 0.65;
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        ctx.fillRect(this.hoop.x - bw / 2, this.hoop.y - bh * 0.8, bw, bh);
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(this.hoop.x - bw / 2, this.hoop.y - bh * 0.8, bw, bh);
-        ctx.strokeRect(this.hoop.x - bw * 0.25, this.hoop.y - bh * 0.45, bw * 0.5, bh * 0.45);
-
-        // 그물망
-        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(this.hoop.x - this.hoop.rimW / 2, this.hoop.y);
-        ctx.lineTo(this.hoop.x - this.hoop.rimW * 0.3, this.hoop.y + 45);
-        ctx.lineTo(this.hoop.x + this.hoop.rimW * 0.3, this.hoop.y + 45);
-        ctx.lineTo(this.hoop.x + this.hoop.rimW / 2, this.hoop.y);
-        ctx.stroke();
-
-        // 주황색 림
-        ctx.strokeStyle = '#f97316';
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(this.hoop.x - this.hoop.rimW / 2, this.hoop.y);
-        ctx.lineTo(this.hoop.x + this.hoop.rimW / 2, this.hoop.y);
-        ctx.stroke();
-
-        // 조준 점선
-        if (!this.ball.flying && pointer.isDown) {
-            const dx = pointer.currX - pointer.startX;
-            const dy = pointer.currY - pointer.startY;
-            if (dy < -15) {
-                ctx.save();
-                ctx.setLineDash([6, 6]);
-                ctx.strokeStyle = '#fb923c';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(this.ball.x, this.ball.y);
-                ctx.lineTo(this.ball.x + dx * 1.2, this.ball.y + dy * 1.2);
-                ctx.stroke();
-                ctx.restore();
-            }
-        }
-
-        // 농구공
-        ctx.save();
-        ctx.translate(this.ball.x, this.ball.y);
-        ctx.scale(this.ball.scale, this.ball.scale);
-        ctx.fillStyle = '#ea580c';
-        ctx.beginPath();
-        ctx.arc(0, 0, this.ball.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#431407';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-this.ball.r, 0);
-        ctx.lineTo(this.ball.r, 0);
-        ctx.moveTo(0, -this.ball.r);
-        ctx.lineTo(0, this.ball.r);
-        ctx.stroke();
-        ctx.restore();
-    }
-}
-
-/**
- * ============================================================================
- * 7. 미니게임 3: 야구 홈런 더비 (Baseball Home Run Derby)
- * ============================================================================
- */
-class BaseballGame {
-    constructor() {
-        this.pitchesLeft = 10;
-        this.swingBtn = document.getElementById('baseball-swing-btn');
-        this.swingBtn.classList.remove('hidden');
-        this.swingHandler = () => this.swing();
-        this.keyHandler = (e) => { if (e.code === 'Space') { e.preventDefault(); this.swing(); } };
-        this.swingBtn.addEventListener('click', this.swingHandler);
-        window.addEventListener('keydown', this.keyHandler);
-        this.resetPitch();
-    }
-    cleanup() {
-        this.swingBtn.classList.add('hidden');
-        this.swingBtn.removeEventListener('click', this.swingHandler);
-        window.removeEventListener('keydown', this.keyHandler);
-    }
-    getSubValue() { return `${this.pitchesLeft}구`; }
-    onResize() {}
-    resetPitch() {
-        this.state = 'waiting'; // waiting, pitching, hit, missed
-        this.batAngle = -0.8;
-        this.swinging = false;
-        const baseSpeed = state.difficulty === 'easy' ? 0.014 : state.difficulty === 'normal' ? 0.019 : 0.025;
-        this.pitchSpeed = baseSpeed + Math.random() * 0.005;
-        this.curve = state.difficulty === 'easy' ? 0 : (Math.random() - 0.5) * 90;
-        this.progress = 0; // 0(투수) -> 1(홈플레이트)
-        this.hitBall = null;
-
-        setTimeout(() => {
-            if (this.state === 'waiting') {
-                this.state = 'pitching';
-                sfx.swoosh();
-            }
-        }, 700);
-    }
-    onDown() { this.swing(); }
-    swing() {
-        if (this.swinging) return;
-        this.swinging = true;
-        sfx.swoosh();
-
-        if (this.state === 'pitching') {
-            // 홈플레이트 도달 타이밍 판정 (0.86 ~ 1.04 사이가 스윗스팟)
-            const diff = Math.abs(this.progress - 0.94);
-            if (diff < 0.09) {
-                this.state = 'hit';
-                sfx.batHit();
-                const isPerfect = diff < 0.035;
-                const dirX = (this.progress - 0.94) * 140;
-                this.hitBall = {
-                    x: canvas.width / 2,
-                    y: canvas.height * 0.78,
-                    vx: dirX,
-                    vy: isPerfect ? -16 : -12,
-                    scale: 1
-                };
-                addScore(isPerfect ? 200 : 100, canvas.width / 2, canvas.height * 0.65, isPerfect ? '초대형 홈런!!' : '홈런!');
-                this.finishPitch();
-            }
-        }
-    }
-    finishPitch() {
-        this.pitchesLeft--;
-        updateHUD();
-        setTimeout(() => {
-            if (this.pitchesLeft <= 0) endGame();
-            else this.resetPitch();
-        }, 1200);
-    }
-    update() {
-        if (this.swinging && this.batAngle < 1.4) {
-            this.batAngle += 0.35;
-        }
-        if (this.state === 'pitching') {
-            this.progress += this.pitchSpeed;
-            if (this.progress > 1.12) {
-                this.state = 'missed';
-                resetCombo(canvas.width / 2, canvas.height * 0.78, '스트라이크!');
-                this.finishPitch();
-            }
-        } else if (this.state === 'hit' && this.hitBall) {
-            this.hitBall.x += this.hitBall.vx;
-            this.hitBall.y += this.hitBall.vy;
-            this.hitBall.vy += 0.25;
-            this.hitBall.scale = Math.max(0.15, this.hitBall.scale - 0.015);
-        }
-    }
-    draw() {
-        // 야구장 외야 & 내야 배경
-        ctx.fillStyle = '#0284c7'; // 하늘
-        ctx.fillRect(0, 0, canvas.width, canvas.height * 0.32);
-
-        // 외야 펜스
-        ctx.fillStyle = '#1e3a8a';
-        ctx.fillRect(0, canvas.height * 0.26, canvas.width, canvas.height * 0.08);
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(0, canvas.height * 0.26, canvas.width, 4);
-
-        // 그라운드 잔디
-        ctx.fillStyle = '#15803d';
-        ctx.fillRect(0, canvas.height * 0.34, canvas.width, canvas.height * 0.66);
-
-        // 내야 흙 다이아몬드
-        ctx.fillStyle = '#b45309';
-        ctx.beginPath();
-        ctx.moveTo(canvas.width / 2, canvas.height * 0.42);
-        ctx.lineTo(canvas.width * 0.85, canvas.height * 0.78);
-        ctx.lineTo(canvas.width / 2, canvas.height * 0.96);
-        ctx.lineTo(canvas.width * 0.15, canvas.height * 0.78);
-        ctx.closePath();
-        ctx.fill();
-
-        // 투수 마운드 & 투수
-        const moundX = canvas.width / 2;
-        const moundY = canvas.height * 0.48;
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.arc(moundX, moundY - 15, 16, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 홈플레이트 & 타격 존
-        const plateY = canvas.height * 0.8;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(moundX, plateY, 22, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        // 방망이 애니메이션
-        ctx.save();
-        ctx.translate(moundX - 45, plateY);
-        ctx.rotate(this.batAngle);
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.roundRect(0, -6, 75, 12, 6);
-        ctx.fill();
-        ctx.restore();
-
-        // 투구 중인 공
-        if (this.state === 'pitching' || this.state === 'waiting') {
-            const p = this.progress;
-            const bx = moundX + Math.sin(p * Math.PI) * this.curve;
-            const by = moundY + (plateY - moundY) * p;
-            const br = 6 + p * 12;
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(bx, by, br, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-        } else if (this.state === 'hit' && this.hitBall) {
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(this.hitBall.x, this.hitBall.y, 16 * this.hitBall.scale, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-}
-
-/**
- * ============================================================================
- * 8. 미니게임 4: 양궁 마스터 (Archery Target)
- * ============================================================================
- */
-class ArcheryGame {
-    constructor() {
-        this.arrowsLeft = 6;
-        this.wind = 0;
-        this.resetTurn();
-    }
-    getSubValue() { return `${this.arrowsLeft}발`; }
-    onResize() { this.resetTurn(); }
-    resetTurn() {
-        const windRange = state.difficulty === 'easy' ? 1.5 : state.difficulty === 'normal' ? 3.5 : 5.5;
-        this.wind = Number(((Math.random() - 0.5) * 2 * windRange).toFixed(1));
-        this.target = {
-            x: canvas.width / 2,
-            y: canvas.height * 0.34,
-            r: Math.min(canvas.width, canvas.height) * 0.21
-        };
-        this.aimX = canvas.width / 2;
-        this.aimY = canvas.height * 0.34;
-        this.pullPower = 0;
-        this.arrow = null;
-        this.swayTime = 0;
-    }
-    onMove(x, y) {
-        if (this.arrow) return;
-        const dx = pointer.startX - x;
-        const dy = pointer.startY - y;
-        this.pullPower = Math.min(Math.hypot(dx, dy) / 140, 1);
-        this.aimX = this.target.x + dx * 1.1;
-        this.aimY = this.target.y + dy * 1.1 - (1 - this.pullPower) * 60;
-    }
-    onUp() {
-        if (this.arrow || this.pullPower < 0.2) return;
-        sfx.swoosh();
-        // 바람 및 조준 흔들림 반영
-        const landX = this.aimX + this.wind * 18;
-        const landY = this.aimY;
-        this.arrow = {
-            x: canvas.width / 2,
-            y: canvas.height * 0.85,
-            tx: landX,
-            ty: landY,
-            progress: 0,
-            landed: false
-        };
-    }
-    update() {
-        if (!this.arrow && pointer.isDown) {
-            this.swayTime += 0.08;
-            this.aimX += Math.sin(this.swayTime) * 1.4;
-            this.aimY += Math.cos(this.swayTime * 1.3) * 1.4;
-        }
-        if (this.arrow && !this.arrow.landed) {
-            this.arrow.progress += 0.08;
-            const p = Math.min(this.arrow.progress, 1);
-            this.arrow.x = (canvas.width / 2) + (this.arrow.tx - canvas.width / 2) * p;
-            this.arrow.y = (canvas.height * 0.85) + (this.arrow.ty - canvas.height * 0.85) * p - Math.sin(p * Math.PI) * 50;
-
-            if (p >= 1) {
-                this.arrow.landed = true;
-                const dist = Math.hypot(this.arrow.tx - this.target.x, this.arrow.ty - this.target.y);
-                const ratio = dist / this.target.r;
-
-                if (ratio <= 0.22) {
-                    addScore(200, this.arrow.tx, this.arrow.ty, 'X-10 퍼펙트!');
-                } else if (ratio <= 0.45) {
-                    addScore(120, this.arrow.tx, this.arrow.ty, '9점 명중!');
-                } else if (ratio <= 0.75) {
-                    addScore(80, this.arrow.tx, this.arrow.ty, '7점 명중!');
-                } else if (ratio <= 1.0) {
-                    addScore(50, this.arrow.tx, this.arrow.ty, '5점 명중!');
-                } else {
-                    resetCombo(this.arrow.tx, this.arrow.ty, '과녁 빗나감!');
-                }
-
-                this.arrowsLeft--;
-                updateHUD();
-                setTimeout(() => {
-                    if (this.arrowsLeft <= 0) endGame();
-                    else this.resetTurn();
-                }, 1100);
-            }
-        }
-    }
-    draw() {
-        // 초원 & 하늘 배경
-        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grad.addColorStop(0, '#0ea5e9');
-        grad.addColorStop(0.55, '#bae6fd');
-        grad.addColorStop(0.55, '#16a34a');
-        grad.addColorStop(1, '#14532d');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // 바람 표시기
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-        ctx.beginPath();
-        ctx.roundRect(canvas.width / 2 - 85, 16, 170, 34, 12);
-        ctx.fill();
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = 'bold 13px "Noto Sans KR"';
-        ctx.textAlign = 'center';
-        const windArrow = this.wind > 0 ? '▶' : this.wind < 0 ? '◀' : '●';
-        ctx.fillText(`🍃 바람: ${Math.abs(this.wind)} m/s ${windArrow}`, canvas.width / 2, 38);
-
-        // 과녁 (5중 동심원)
-        const rings = [
-            { r: 1.0, color: '#ffffff' },
-            { r: 0.8, color: '#1e293b' },
-            { r: 0.6, color: '#0284c7' },
-            { r: 0.4, color: '#ef4444' },
-            { r: 0.2, color: '#facc15' }
-        ];
-        rings.forEach(ring => {
-            ctx.fillStyle = ring.color;
-            ctx.beginPath();
-            ctx.arc(this.target.x, this.target.y, this.target.r * ring.r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-        });
-
-        // 조준점 크로스헤어
-        if (!this.arrow && pointer.isDown) {
-            ctx.strokeStyle = '#f43f5e';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(this.aimX, this.aimY, 18, 0, Math.PI * 2);
-            ctx.moveTo(this.aimX - 24, this.aimY);
-            ctx.lineTo(this.aimX + 24, this.aimY);
-            ctx.moveTo(this.aimX, this.aimY - 24);
-            ctx.lineTo(this.aimX, this.aimY + 24);
-            ctx.stroke();
-        }
-
-        // 날아가는 화살
-        if (this.arrow) {
-            ctx.fillStyle = '#78350f';
-            ctx.beginPath();
-            ctx.arc(this.arrow.x, this.arrow.y, this.arrow.landed ? 5 : 8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#f43f5e';
-            ctx.beginPath();
-            ctx.arc(this.arrow.x, this.arrow.y, this.arrow.landed ? 3 : 5, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-}
-
-/**
- * ============================================================================
- * 9. 미니게임 5: 볼링 퍼펙트 게임 (Bowling Strike)
- * ============================================================================
- */
-class BowlingGame {
-    constructor() {
-        this.framesLeft = 5;
-        this.oilFactor = state.difficulty === 'easy' ? 0.02 : state.difficulty === 'normal' ? 0.045 : 0.07;
-        this.resetFrame();
-    }
-    getSubValue() { return `${this.framesLeft}프레임`; }
-    onResize() { this.resetFrame(); }
-    resetFrame() {
-        this.laneW = Math.min(canvas.width * 0.52, 260);
-        this.laneLeft = (canvas.width - this.laneW) / 2;
-        this.ball = {
-            x: canvas.width / 2,
-            y: canvas.height * 0.84,
-            r: this.laneW * 0.09,
-            vx: 0, vy: 0, spin: 0,
-            rolling: false
-        };
-        // 10개 핀 삼각형 배치
-        this.pins = [];
-        const startY = canvas.height * 0.22;
-        const rowSpacing = 24;
-        const colSpacing = this.laneW * 0.16;
-        for (let row = 0; row < 4; row++) {
-            const count = row + 1;
-            const y = startY - row * rowSpacing;
-            const startX = canvas.width / 2 - ((count - 1) * colSpacing) / 2;
-            for (let c = 0; c < count; c++) {
-                this.pins.push({
-                    x: startX + c * colSpacing,
-                    y,
-                    fallen: false,
-                    vx: 0, vy: 0
-                });
-            }
-        }
-    }
-    onUp(x, y) {
-        if (this.ball.rolling) return;
-        const dx = x - pointer.startX;
-        const dy = y - pointer.startY;
-        if (dy > -30) return;
-        sfx.swoosh();
-        this.ball.rolling = true;
-        this.ball.vy = Math.max(dy * 0.045, -14);
-        this.ball.vx = dx * 0.025;
-        this.ball.spin = (dx > 0 ? -1 : 1) * this.oilFactor;
-    }
-    update() {
-        if (this.ball.rolling) {
-            this.ball.x += this.ball.vx;
-            this.ball.y += this.ball.vy;
-            this.ball.vx += this.ball.spin; // 커브 효과
-
-            // 거터(레인 이탈) 판정
-            if (this.ball.x < this.laneLeft + this.ball.r || this.ball.x > this.laneLeft + this.laneW - this.ball.r) {
-                this.ball.vx = 0;
-                this.ball.spin = 0;
-            }
-
-            // 핀 충돌 판정
-            this.pins.forEach(pin => {
-                if (!pin.fallen) {
-                    const dist = Math.hypot(this.ball.x - pin.x, this.ball.y - pin.y);
-                    if (dist < this.ball.r + 12) {
-                        pin.fallen = true;
-                        pin.vx = (pin.x - this.ball.x) * 0.35 + (Math.random() - 0.5) * 4;
-                        pin.vy = -5 - Math.random() * 4;
-                        sfx.pinHit();
-                    }
-                }
-            });
-
-            // 쓰러진 핀이 주변 핀 연쇄 타격
-            this.pins.forEach(p1 => {
-                if (p1.fallen) {
-                    p1.x += p1.vx;
-                    p1.y += p1.vy;
-                    this.pins.forEach(p2 => {
-                        if (!p2.fallen && Math.hypot(p1.x - p2.x, p1.y - p2.y) < 26) {
-                            p2.fallen = true;
-                            p2.vx = (p2.x - p1.x) * 0.3;
-                            p2.vy = -4;
-                            sfx.pinHit();
-                        }
-                    });
-                }
-            });
-
-            // 프레임 종료
-            if (this.ball.y < canvas.height * 0.08) {
-                this.ball.rolling = false;
-                const fallenCount = this.pins.filter(p => p.fallen).length;
-                if (fallenCount === 10) {
-                    addScore(250, canvas.width / 2, canvas.height * 0.25, 'STRIKE!!');
-                } else if (fallenCount > 0) {
-                    addScore(fallenCount * 15, canvas.width / 2, canvas.height * 0.25, `${fallenCount}핀 처리!`);
-                } else {
-                    resetCombo(canvas.width / 2, canvas.height * 0.3, '거터볼!');
-                }
-
-                this.framesLeft--;
-                updateHUD();
-                setTimeout(() => {
-                    if (this.framesLeft <= 0) endGame();
-                    else this.resetFrame();
-                }, 1100);
-            }
-        }
-    }
-    draw() {
-        // 볼링장 배경
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // 거터(양쪽 홈)
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(this.laneLeft - 18, 0, this.laneW + 36, canvas.height);
-
-        // 원목 레인
-        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grad.addColorStop(0, '#d97706');
-        grad.addColorStop(1, '#f59e0b');
-        ctx.fillStyle = grad;
-        ctx.fillRect(this.laneLeft, 0, this.laneW, canvas.height);
-
-        // 레인 가이드 화살표
-        ctx.fillStyle = 'rgba(120, 53, 15, 0.4)';
-        for (let i = -2; i <= 2; i++) {
-            ctx.beginPath();
-            ctx.arc(canvas.width / 2 + i * (this.laneW * 0.16), canvas.height * 0.62, 4, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // 핀 그리기
-        this.pins.forEach(pin => {
-            ctx.save();
-            ctx.translate(pin.x, pin.y);
-            if (pin.fallen) ctx.rotate(0.9);
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(0, 0, 9, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-            ctx.restore();
-        });
-
-        // 조준 가이드
-        if (!this.ball.rolling && pointer.isDown) {
-            const dx = pointer.currX - pointer.startX;
-            const dy = pointer.currY - pointer.startY;
-            if (dy < -15) {
-                ctx.save();
-                ctx.setLineDash([6, 6]);
-                ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(this.ball.x, this.ball.y);
-                ctx.lineTo(this.ball.x + dx, this.ball.y + dy);
-                ctx.stroke();
-                ctx.restore();
-            }
-        }
-
-        // 볼링공
-        ctx.fillStyle = '#7c3aed';
-        ctx.beginPath();
-        ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ddd6fe';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-    }
-}
-
-/**
- * ============================================================================
- * 10. 게임 허브 라우팅 및 메인 루프
- * ============================================================================
- */
-const GAME_META = {
-    soccer: { title: '축구 승부차기', icon: '⚽', guide: '골대를 향해 위로 드래그하여 슛!', sub: '남은 기회', cls: SoccerGame },
-    basketball: { title: '농구 자유투 아케이드', icon: '🏀', guide: '림을 향해 포물선으로 스와이프!', sub: '남은 시간', cls: BasketballGame },
-    baseball: { title: '야구 홈런 더비', icon: '⚾', guide: '공이 홈플레이트에 올 때 탭/스페이스!', sub: '남은 투구', cls: BaseballGame },
-    archery: { title: '양궁 마스터', icon: '🏹', guide: '화면을 당겨 바람을 계산하고 놓으세요!', sub: '남은 화살', cls: ArcheryGame },
-    bowling: { title: '볼링 퍼펙트 게임', icon: '🎳', guide: '핀을 향해 스와이프하여 스트라이크!', sub: '남은 프레임', cls: BowlingGame }
+    requestAnimationFrame(this.loop.bind(this));
+  }
 };
 
-function startGame(gameKey) {
-    sfx.init();
-    sfx.playTone(587.33, 'triangle', 0.15, 0.25);
-
-    if (activeEngine && activeEngine.cleanup) activeEngine.cleanup();
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-
-    state.currentGame = gameKey;
-    state.score = 0;
-    state.combo = 0;
-    state.maxCombo = 0;
-    particles = [];
-    floatingTexts = [];
-
-    const meta = GAME_META[gameKey];
-    document.getElementById('lobby-view').classList.add('hidden');
-    document.getElementById('game-view').classList.remove('hidden');
-    document.getElementById('game-view').classList.add('flex');
-    document.getElementById('home-btn').classList.remove('hidden');
-    document.getElementById('result-modal').classList.add('hidden');
-
-    document.getElementById('hud-icon').textContent = meta.icon;
-    document.getElementById('hud-title').textContent = meta.title;
-    document.getElementById('hud-guide').textContent = meta.guide;
-    document.getElementById('hud-sub-label').textContent = meta.sub;
-
-    resizeCanvas();
-    activeEngine = new meta.cls();
-    updateHUD();
-
-    function loop() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        if (activeEngine) {
-            activeEngine.update();
-            activeEngine.draw();
-        }
-        updateAndDrawEffects();
-        animFrameId = requestAnimationFrame(loop);
-    }
-    loop();
-}
-
-function endGame() {
-    if (activeEngine && activeEngine.cleanup) activeEngine.cleanup();
-    sfx.fanfare();
-
-    const key = state.currentGame;
-    const isNewRecord = state.score > state.bestScores[key];
-    if (isNewRecord) {
-        state.bestScores[key] = state.score;
-    }
-    state.totalScore += state.score;
-    saveStats();
-
-    document.getElementById('result-score').textContent = `${state.score.toLocaleString()} 점`;
-    document.getElementById('result-combo').textContent = `${state.maxCombo} COMBO`;
-    document.getElementById('new-record-tag').classList.toggle('hidden', !isNewRecord);
-    document.getElementById('result-modal').classList.remove('hidden');
-}
-
-function restartCurrentGame() {
-    if (state.currentGame) startGame(state.currentGame);
-}
-
-function goHome() {
-    if (activeEngine && activeEngine.cleanup) activeEngine.cleanup();
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-    activeEngine = null;
-    state.currentGame = null;
-
-    document.getElementById('game-view').classList.add('hidden');
-    document.getElementById('game-view').classList.remove('flex');
-    document.getElementById('home-btn').classList.add('hidden');
-    document.getElementById('lobby-view').classList.remove('hidden');
-    updateLobbyUI();
-}
-
-// 초기화 실행
-window.onload = () => {
-    loadStats();
-};
+window.addEventListener('DOMContentLoaded', () => App.init());
 </script>
 </body>
 </html>
